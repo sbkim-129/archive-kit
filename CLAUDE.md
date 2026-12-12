@@ -9,7 +9,8 @@ AI 캐릭터 채팅 로그와 페어별 서사를 노션에서 가져와 백업�
 ## 코드를 고친다면 먼저 읽을 것
 1. `docs/ARCHITECTURE.md` — 코드 지도. 7장이 클라우드플레어에 묶인 부분
 2. `docs/DEV-SPEC.md` — 원래 사이트의 원칙과 큰 결정(맨 위 "밀키트 안내" 표대로 바꿔 읽는다)
-3. `docs/features/` — 기능별 기획, `docs/DESIGN.md` — 도구 UI(편집·관리자) 디자인 규칙
+3. `docs/DECISIONS.md` — 밀키트의 날짜별 결정과 이유. 새 결정은 맨 위에 한 줄 더한다
+4. `docs/features/` — 기능별 기획(`friend-kit.md`: 밀키트를 만든 과정), `docs/DESIGN.md` — 도구 UI(편집·관리자) 디자인 규칙
 
 ## 지켜야 할 것
 - 노션 API는 **방문자 요청마다 호출하지 않는다.** 동기화 때만 읽고 저장해 둔 것(R2·Supabase)을 보여준다.
@@ -31,4 +32,4 @@ AI 캐릭터 채팅 로그와 페어별 서사를 노션에서 가져와 백업�
 - 사용자는 개발자가 아니다. 설명은 쉬운 한국어로, 전문 용어에는 한 줄 풀이를 붙인다.
 - 작게 나눠서 만들고, 매번 `npm run build`·`npm run lint`·`npm run typecheck`·`npm test`가 통과하는지 확인한다.
   클라우드플레어 쪽은 `npm run build:cf`(빌드)·`npm run preview`(내 컴퓨터에서 실행)로 확인한다.
-- 문서와 코드가 다른 걸 발견하면 바로 고친다. 구조가 바뀌면 `docs/ARCHITECTURE.md`도.
+- 문서와 코드가 다른 걸 발견하면 바로 고친다. 구조가 바뀌면 `docs/ARCHITECTURE.md`, 결정을 하면 `docs/DECISIONS.md`.
