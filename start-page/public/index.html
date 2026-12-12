@@ -107,40 +107,40 @@
   <section class="card taped">
     <h2>이렇게 시작해요</h2>
     <ol>
-      <li>아래에서 <b>밀키트를 내려받고</b> 압축을 풀어요.</li>
-      <li>AI(Claude 등)에게 아래 문장을 그대로 보내요. AI가 설치 안내서를 읽고 한 단계씩 도와줘요.</li>
-      <li>안내에 따라 노션 · Supabase · 클라우드플레어를 연결하면 끝이에요. 모두 무료로 시작할 수 있어요.</li>
+      <li>밀키트를 준 사람에게 <b>GitHub 아이디</b>를 알려 주고, 초대를 수락해요.</li>
+      <li>밀키트 저장소에서 <b>Use this template</b>을 눌러 내 비공개 저장소를 만들어요.</li>
+      <li>AI(Claude 등)에게 아래 문장을 보내요. AI가 설치 안내서를 읽고 노션 · Supabase · 클라우드플레어 연결을 한 단계씩 도와줘요.</li>
     </ol>
+    <p class="note" style="margin-top:12px">전부 브라우저에서 해요. 프로그램을 설치하거나 터미널을 열 필요가 없어요.</p>
     <div class="row">
-      <a class="btn" href="/pair-archive-kit.zip" download>밀키트 내려받기 (zip)</a>
-      <a class="btn ghost" href="/SETUP-FOR-AI.md">설치 안내서 보기</a>
+      <a class="btn" href="/SETUP-FOR-AI.md">설치 안내서 보기</a>
     </div>
   </section>
 
   <section class="card">
     <h2>AI에게 보낼 문장</h2>
-    <div class="prompt" id="prompt">내려받은 페어 아카이브 밀키트 폴더의 SETUP-FOR-AI.md를 읽고, 내가 설치하는 걸 한 단계씩 도와줘. (안내서 주소: <span id="guide-url">/SETUP-FOR-AI.md</span>)</div>
+    <div class="prompt" id="prompt">페어 아카이브 밀키트 설치 안내서를 읽고, 내가 설치하는 걸 한 단계씩 도와줘. (안내서 주소: <span id="guide-url">/SETUP-FOR-AI.md</span>)</div>
     <div class="row">
       <button class="btn ghost" type="button" id="copy">문장 복사하기</button>
     </div>
-    <p class="note" style="margin-top:12px">컴퓨터에서 명령을 직접 실행할 수 있는 AI(예: Claude Code, Claude 데스크톱 앱)면 가장 편해요. 채팅만 되는 AI여도 명령을 하나씩 알려 줘요.</p>
+    <p class="note" style="margin-top:12px">AI가 링크를 못 열면, 안내서 페이지 내용을 통째로 복사해서 같이 보내 주세요.</p>
   </section>
 
   <section class="card">
     <h2>준비물</h2>
     <table>
-      <tr><td>컴퓨터</td><td>Windows 또는 Mac. 설치할 때만 필요하고, 다 만들면 휴대폰에서도 볼 수 있어요.</td></tr>
-      <tr><td>Node.js</td><td>컴퓨터에 설치하는 프로그램이에요. 없으면 AI가 설치 방법을 알려 줘요.</td></tr>
+      <tr><td>컴퓨터</td><td>브라우저만 있으면 돼요. 설치는 화면이 큰 컴퓨터가 편하고, 다 만들면 휴대폰에서도 볼 수 있어요.</td></tr>
+      <tr><td>GitHub</td><td>내 사이트 코드를 담아 두는 곳(비공개). 무료.</td></tr>
       <tr><td>노션</td><td>글과 페어를 쓰는 곳. 사이트는 노션을 읽기만 해요.</td></tr>
       <tr><td>Supabase</td><td>꾸미기 · 방명록 · 사진을 보관해요. 무료 플랜.</td></tr>
-      <tr><td>클라우드플레어</td><td>사이트를 올려 두는 곳. 무료 플랜. 파일 보관함(R2)을 켤 때 카드 등록을 요구할 수 있지만, 무료 한도 안에서는 청구되지 않아요.</td></tr>
+      <tr><td>클라우드플레어</td><td>GitHub의 코드를 받아 사이트로 올려 줘요. 무료 플랜. 파일 보관함(R2)을 켤 때 카드 등록을 요구할 수 있지만, 무료 한도 안에서는 청구되지 않아요.</td></tr>
     </table>
   </section>
 
   <section class="card">
     <h2>꼭 지켜 주세요</h2>
-    <p class="warn">비밀번호, 노션 토큰, Supabase 열쇠 같은 <b>비밀값은 AI 채팅창에 붙여넣지 마세요.</b> 안내서가 알려 주는 파일에 직접 적으면 돼요.</p>
-    <p class="note" style="margin-top:12px">이 페이지는 링크를 받은 사람만 볼 수 있게 검색에 나오지 않도록 해 두었어요. 링크를 다른 곳에 올리지는 말아 주세요.</p>
+    <p class="warn">비밀번호, 노션 토큰, Supabase 열쇠 같은 <b>비밀값은 AI 채팅창에 붙여넣지 마세요.</b> 클라우드플레어 화면에 직접 넣으면 돼요.</p>
+    <p class="note" style="margin-top:12px">이 페이지는 링크를 받은 사람만 볼 수 있게 검색에 나오지 않도록 해 두었어요. 링크와 밀키트 저장소는 다른 곳에 올리지 말아 주세요.</p>
   </section>
 
   <footer>페어 아카이브 밀키트 · 친구들끼리만 🌷</footer>

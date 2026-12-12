@@ -1,5 +1,5 @@
 {
-  "name": "pair-archive-kit",
+  "name": "archive-kit",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -11,8 +11,7 @@
     "test": "vitest run",
     "build:cf": "opennextjs-cloudflare build",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "kit:zip": "bash scripts/make-kit-zip.sh"
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@notionhq/client": "^5.26.0",

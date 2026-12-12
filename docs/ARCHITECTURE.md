@@ -133,7 +133,7 @@ lib/sync/run-sync.ts ──► 사진: Supabase site-files (lib/storage/assets.t
 
 | 무엇 | 어디 |
 |---|---|
-| 클라우드플레어 설정(사이트 이름·R2·D1 연결·예약 시각) | `wrangler.jsonc` |
+| 클라우드플레어 설정(사이트 이름·R2·D1 연결·예약 시각)과 비밀 아닌 설정값(`vars`) | `wrangler.jsonc` — 설치할 때 고치는 곳은 ①②③. 친구 저장소를 클라우드플레어가 GitHub에서 빌드·배포한다(Workers Builds: 빌드 `npx opennextjs-cloudflare build`, 배포 `npx opennextjs-cloudflare deploy`) |
 | 예약 실행 입구(Cron → `/api/cron/sync`) | `worker.ts`의 `scheduled()` + `lib/hosting/cron.ts`(요청 확인) |
 | 미리 만든 페이지·서버 캐시 저장(R2)과 "낡음" 표시(D1) | `open-next.config.ts` — 코드 쪽은 그대로 `lib/cache/`(Next.js `unstable_cache`·`revalidateTag`·`revalidatePath`) |
 | 동기화 결과 JSON·백업·사진 복사 목록 | `lib/storage/data-store.ts` (R2 `DATA_BUCKET`) |
@@ -141,4 +141,4 @@ lib/sync/run-sync.ts ──► 사진: Supabase site-files (lib/storage/assets.t
 | 나눠서 동기화(남은 글 수 `stats.remaining`) | `lib/sync/run-sync.ts` + `lib/sync/asset-manifest.ts`(이미 옮긴 사진 건너뛰기) + 관리자 `admin/sync/SyncDashboard.tsx`(0이 될 때까지 다시 부르기) |
 | 사이트 절대 주소(공유 미리보기 이미지) | `lib/hosting/site-url.ts` (`SITE_URL` 환경변수) |
 | 방문자 IP(횟수 제한) | `lib/storage/rate-limit.ts` (`cf-connecting-ip`) |
-| 사진 주소·로그인 사용자용 페이지 연결, 응답 머리글 | `next.config.ts`의 `rewrites`·`headers` (빌드 때 `.env`의 `SUPABASE_URL`을 읽는다) |
+| 사진 주소·로그인 사용자용 페이지 연결, 응답 머리글 | `next.config.ts`의 `rewrites`·`headers` (빌드 때 `SUPABASE_URL`을 환경변수 또는 `wrangler.jsonc` vars에서 읽는다 — `lib/hosting/wrangler-vars.ts`) |

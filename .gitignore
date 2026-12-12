@@ -47,10 +47,7 @@ next-env.d.ts
 .dev.vars*
 !.dev.vars.example
 
-# 비밀값 파일(이름을 secrets.json으로 바꿔 채운 것)
-secrets.json
 
-# 시작하기 페이지에 올리는 만든 파일(npm run kit:zip)
-/start-page/public/pair-archive-kit.zip
+# 시작하기 페이지 배포 때 복사되는 안내서(원본은 저장소 맨 위 SETUP-FOR-AI.md)
 /start-page/public/SETUP-FOR-AI.md
 /start-page/.wrangler/
