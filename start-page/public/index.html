@@ -26,6 +26,8 @@
       font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
       line-height: 1.7;
       -webkit-font-smoothing: antialiased;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
     }
     main { max-width: 680px; margin: 0 auto; padding: 56px 20px 80px; }
     header { margin-bottom: 36px; }
@@ -78,7 +80,7 @@
       border-radius: 10px;
       padding: 14px 16px;
       font-size: 15px;
-      word-break: break-all;
+      overflow-wrap: anywhere;
     }
     .note { font-size: 14px; color: var(--muted); }
     .warn {
