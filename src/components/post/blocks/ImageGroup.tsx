@@ -27,13 +27,17 @@ export function ImageGroup({ items, display = "stack" }: { items: StoredBlock[];
         const content = item.content as ImageContent;
         return (
           <figure key={item.id} className={`pa-image ${ITEM_CLASS[display]}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={fileUrl(content.blobPath)}
-              alt=""
-              loading="lazy"
-              className="w-full rounded-sm"
-            />
+            {content.blobPath || content.externalUrl ? (
+              /* 못 옮긴 바깥 링크 사진은 원본 주소로 그려 본다(방문자 브라우저에서는 열릴 수도 있어서). */
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={content.blobPath ? fileUrl(content.blobPath) : content.externalUrl}
+                alt=""
+                loading="lazy"
+                referrerPolicy={content.blobPath ? undefined : "no-referrer"}
+                className="w-full rounded-sm"
+              />
+            ) : null}
             {content.caption?.length > 0 && (
               <figcaption className="mt-1.5 text-sm text-[var(--pa-ink-muted)]">
                 <RichText items={content.caption} />

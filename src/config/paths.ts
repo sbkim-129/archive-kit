@@ -22,9 +22,30 @@ export function assetManifestPath(postId: string): string {
   return `data/asset-manifests/${postId}.json`;
 }
 
-export function backupPath(dateKey: string): string {
-  return `data/backups/${dateKey}.json`;
+/**
+ * 노션 본문(블록)을 어디까지 읽었는지 적어 두는 곳(글마다). 블록이 아주 많은 글은 한 번의 동기화에서 다 못 읽어서,
+ * 다음 동기화가 여기서부터 이어서 읽는다(lib/sync/block-checkpoint.ts). R2에 둔다.
+ */
+export function blockCheckpointPath(postId: string): string {
+  return `data/block-checkpoints/${postId}.json`;
 }
+
+/**
+ * 매일 백업. 날마다 하나씩(daily)과, 그달의 첫 백업을 따로 한 부(monthly) 둔다.
+ * 날마다 것은 클라우드플레어 R2의 "수명 주기 규칙"으로 며칠 뒤 지우게 안내한다(SETUP-FOR-AI.md 4단계) —
+ * 사이트 코드는 아무것도 지우지 않는다. 달마다 것은 그대로 쌓인다.
+ * (2026-12 전에는 data/backups/<날짜>.json 하나였다. 그 파일들은 그대로 둔다.)
+ */
+export function dailyBackupPath(dateKey: string): string {
+  return `data/backups/daily/${dateKey}.json`;
+}
+
+export function monthlyBackupPath(dateKey: string): string {
+  return `data/backups/monthly/${dateKey}.json`;
+}
+
+/** 백업을 언제 시도했고 언제 성공했는지(백업이 중간에 끊겨도 동기화가 다시 걸려 넘어지지 않게). */
+export const BACKUP_STATE_PATH = "data/backups/state.json";
 
 /**
  * 경로에 postId를 넣어 어느 글 소속 사진인지 알 수 있게 둔다. (예전엔 /api/file 라우트가 이걸 보고 공개 범위를

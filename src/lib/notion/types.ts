@@ -67,6 +67,17 @@ export interface SyncStats {
   notificationsError?: string;
   /** 바깥 호출 한도 때문에 이번에 다 못 한 글 수. 0보다 크면 동기화를 한 번 더 돌린다. */
   remaining?: number;
+  /**
+   * 다 못 한 글 가운데 이번에 조금이라도 나아간 글 수(블록을 몇 쪽 더 읽었거나 사진을 몇 장 더 옮김).
+   * remaining이 그대로여도 이 값이 0보다 크면 멈춘 게 아니다(관리자 화면이 계속 이어서 돌린다).
+   */
+  progressed?: number;
+  /** 오류 때문에 이번에 못 가져온 글. 예전 내용은 그대로 두고 다음 동기화에서 다시 해 본다. */
+  failedPosts?: { id: string; title: string; error: string }[];
+  /** 글은 가져왔지만 일부(원본이 안 열리는 사진·커버 등)를 못 가져온 것. 사람이 읽는 문장. */
+  warnings?: string[];
+  /** 매일 백업을 못 만들었을 때만 있다(글 동기화는 그래도 끝난다). */
+  backupError?: string;
 }
 
 export interface IndexDocument {

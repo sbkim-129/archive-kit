@@ -18,8 +18,11 @@ export interface ToDoContent extends TextLikeContent {
 }
 
 export interface ImageContent {
-  blobPath: string;
-  contentType: string;
+  /** 사진 저장소에 옮긴 경로. 원본이 안 열려서 못 옮긴 바깥 링크 사진이면 null(그때는 externalUrl). */
+  blobPath: string | null;
+  contentType: string | null;
+  /** 못 옮긴 바깥 링크 사진의 원본 주소(lib/sync/normalize-blocks.ts). */
+  externalUrl?: string;
   caption: RichTextItemResponse[];
 }
 
