@@ -4,7 +4,7 @@
 
 ## 올리는 법 (클라우드플레어, 한 번만)
 
-1. `wrangler.jsonc`의 `"name"`을 남이 짐작하기 어려운 이름으로 바꾸고 Commit(주소가 `https://<이름>.<계정>.workers.dev`).
+1. `wrangler.jsonc`의 `"name"`(지금 `pair-archive-start-689c4e1b`)이 Worker 이름이자 주소가 된다(`https://<이름>.<계정>.workers.dev`). 남이 짐작하기 어렵게 무작위 글자를 붙여 두었다.
 2. 클라우드플레어 대시보드 **Workers & Pages → Create → Import a repository** → 이 저장소(`archive-kit`).
 3. 설정:
    - Project name: 1의 이름과 똑같이
