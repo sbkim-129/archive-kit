@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // 사이트 이름. 주소가 https://<이 이름>.<내 계정 이름>.workers.dev 가 된다. 영어 소문자·숫자·-만.
+  "name": "pair-archive",
+  "main": "worker.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // 하나의 R2 보관함을 두 이름으로 쓴다: 글 본문·백업(DATA_BUCKET), 미리 만든 페이지 캐시(NEXT_INC_CACHE_R2_BUCKET).
+  // bucket_name은 설치 때 `npx wrangler r2 bucket create <이름>`으로 만든 이름과 같아야 한다.
+  "r2_buckets": [
+    { "binding": "DATA_BUCKET", "bucket_name": "pair-archive-data" },
+    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "pair-archive-data" }
+  ],
+  // "캐시가 낡았음" 표시를 두는 작은 데이터베이스. database_id는 설치 때
+  // `npx wrangler d1 create pair-archive-cache`가 알려 주는 값으로 바꾼다.
+  "d1_databases": [
+    { "binding": "NEXT_TAG_CACHE_D1", "database_name": "pair-archive-cache", "database_id": "REPLACE_WITH_D1_DATABASE_ID" }
+  ],
+  // 6시간마다 노션 동기화(UTC 기준 — 한국 시각 03·09·15·21시).
+  "triggers": { "crons": ["0 */6 * * *"] },
+  "vars": {
+    "NEXT_INC_CACHE_R2_PREFIX": "incremental-cache"
+  },
+  "observability": { "enabled": true }
+}

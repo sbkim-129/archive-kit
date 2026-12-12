@@ -1,0 +1,167 @@
+/* ============================================================
+   페어 아카이브 — 웹폰트 정의
+   ------------------------------------------------------------
+   도구 UI (DESIGN.md 다크 시스템)  : SUIT, D2Coding(mono)
+   읽는 면 (테마에서 고르는 글꼴)   : 나머지 전부
+   ============================================================ */
+
+/* @import는 다른 규칙보다 앞에 와야 한다 (CSS 스펙) */
+@import url('https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap');
+@import url('https://cdn.jsdelivr.net/gh/MonadABXY/mona-font/web/mona.css');
+
+/* --- 도구 UI 기본 ------------------------------------------ */
+
+/* SUIT — 전체 UI 기본 (9단계 굵기) */
+@font-face {
+  font-family: 'Suit';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Thin.woff2') format('woff2');
+  font-weight: 100;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Suit';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-ExtraLight.woff2') format('woff2');
+  font-weight: 200;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Suit';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Light.woff2') format('woff2');
+  font-weight: 300;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Suit';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Regular.woff2') format('woff2');
+  font-weight: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Suit';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Suit';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Suit';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Suit';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-ExtraBold.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Suit';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_suit@1.0/SUIT-Heavy.woff2') format('woff2');
+  font-weight: 900;
+  font-display: swap;
+}
+
+/* D2Coding — mono (코드, ID, 수치) */
+@font-face {
+  font-family: 'D2Coding';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_three@1.0/D2Coding.woff') format('woff');
+  font-weight: normal;
+  font-display: swap;
+}
+
+/* --- 테마 글꼴 옵션 ---------------------------------------- */
+
+/* 고운바탕 · 고운돋움 — Google Fonts (@import는 파일 맨 위로 옮김) */
+
+/* 리디바탕 */
+@font-face {
+  font-family: 'Ridibatang';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_twelve@1.0/RIDIBatang.woff') format('woff');
+  font-weight: normal;
+  font-display: swap;
+}
+
+/* 이서윤체 — 손글씨 */
+@font-face {
+  font-family: 'IsYun';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2202-2@1.0/LeeSeoyun.woff') format('woff');
+  font-weight: normal;
+  font-display: swap;
+}
+
+/* 국민대 성곡 세리프 */
+@font-face {
+  font-family: 'KookminUniversitySunggokSerif';
+  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2607101542@kmu80sungkokserif/kmu80sungkokserif/KMU80SungkokSerif.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+/* HS활공명조 */
+@font-face {
+  font-family: 'HsGlidingSerif';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2604-1@1.0/HSHwalkongSerif-Regular.woff2') format('woff2');
+  font-weight: normal;
+  font-display: swap;
+}
+
+/* MONA12 — 픽셀 (@import는 파일 맨 위로 옮김) */
+
+
+/* ============================================================
+   CSS 변수 — 테마가 바꾸는 값
+   ============================================================ */
+
+:root {
+  /* 도구 UI — 테마와 무관하게 고정 */
+  --font-ui: 'Suit', system-ui, sans-serif;
+  --font-mono: 'D2Coding', ui-monospace, monospace;
+
+  /* 읽는 면 — 테마(mergeThemes)가 프리셋에 맞는 값으로 덮어씀. 이 값은 그 전까지의 안전망일 뿐이라
+     미니멀 기본값과 맞춰 SUIT로 둔다. */
+  --font-heading: 'Suit', sans-serif;
+  --font-body: 'Suit', sans-serif;
+  --font-hand: 'Suit', sans-serif;
+}
+
+/* ============================================================
+   적용
+   ============================================================ */
+
+body {
+  font-family: var(--font-ui);
+}
+
+/* 도구 UI 바깥 — 읽는 면에만 테마 글꼴·배경·질감이 닿음 */
+.content-surface {
+  font-family: var(--font-body);
+  background-color: var(--pa-bg);
+  color: var(--pa-ink);
+  background-image: var(--pa-texture-image);
+  background-size: var(--pa-texture-size);
+  /* 페이지 배경 층(PageBackground, z-index:-1)이 바탕색 위·내용 아래에 깔리게 쌓임 맥락을 만든다. */
+  isolation: isolate;
+}
+
+.content-surface h1,
+.content-surface h2,
+.content-surface h3 {
+  font-family: var(--font-heading);
+}
+
+.content-surface .hand,
+.widget-memo {
+  font-family: var(--font-hand);
+}
+
+code,
+kbd,
+.mono {
+  font-family: var(--font-mono);
+}

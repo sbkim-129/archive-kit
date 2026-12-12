@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>페어 아카이브 밀키트 · 시작하기</title>
+  <style>
+    :root {
+      --paper: #fbf7f0;
+      --card: #fffdf9;
+      --ink: #2f2a26;
+      --muted: #7a6f66;
+      --line: #e7ddd0;
+      --accent: #c8665a;
+      --accent-soft: #f6e3df;
+      --tape: rgba(232, 201, 150, 0.55);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      background-image: radial-gradient(var(--line) 1px, transparent 1px);
+      background-size: 22px 22px;
+      color: var(--ink);
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    main { max-width: 680px; margin: 0 auto; padding: 56px 20px 80px; }
+    header { margin-bottom: 36px; }
+    .eyebrow { font-size: 13px; letter-spacing: 0.08em; color: var(--accent); font-weight: 600; }
+    h1 {
+      font-family: "Nanum Myeongjo", "AppleMyungjo", "Batang", serif;
+      font-size: clamp(28px, 6vw, 38px);
+      line-height: 1.3;
+      margin: 6px 0 12px;
+      font-weight: 700;
+    }
+    .lede { color: var(--muted); margin: 0; }
+    .card {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 24px 24px 22px;
+      margin: 0 0 20px;
+      box-shadow: 0 1px 0 rgba(0,0,0,0.03), 0 10px 24px -18px rgba(80, 50, 30, 0.35);
+    }
+    .card.taped::before {
+      content: "";
+      position: absolute;
+      top: -11px; left: 50%;
+      width: 92px; height: 22px;
+      transform: translateX(-50%) rotate(-2deg);
+      background: var(--tape);
+      border-radius: 2px;
+    }
+    h2 { font-size: 18px; margin: 0 0 10px; }
+    p { margin: 0 0 10px; }
+    p:last-child { margin-bottom: 0; }
+    ol { margin: 0; padding-left: 1.3em; }
+    li { margin: 6px 0; }
+    li::marker { color: var(--accent); font-weight: 700; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--accent); color: #fff;
+      text-decoration: none; font-weight: 600;
+      padding: 12px 18px; border-radius: 10px; border: 0;
+      font-size: 15px; cursor: pointer;
+    }
+    .btn:hover { filter: brightness(0.95); }
+    .btn.ghost { background: var(--accent-soft); color: var(--accent); }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .prompt {
+      background: #f7f1e8;
+      border: 1px dashed #d9c7b2;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 15px;
+      word-break: break-all;
+    }
+    .note { font-size: 14px; color: var(--muted); }
+    .warn {
+      background: var(--accent-soft);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    td { padding: 8px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+    td:first-child { font-weight: 600; white-space: nowrap; padding-right: 12px; }
+    footer { text-align: center; font-size: 13px; color: var(--muted); margin-top: 36px; }
+    code { background: #f3ece2; padding: 1px 6px; border-radius: 5px; font-size: 0.92em; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">PAIR ARCHIVE · MEAL KIT</div>
+    <h1>페어 아카이브,<br>내 노션으로 만들기</h1>
+    <p class="lede">노션에 쌓아 둔 캐릭터 채팅 로그와 페어 서사를 가져와서, 다이어리처럼 꾸며 보여주는 나만의 사이트를 만들 수 있어요.</p>
+  </header>
+
+  <section class="card taped">
+    <h2>이렇게 시작해요</h2>
+    <ol>
+      <li>아래에서 <b>밀키트를 내려받고</b> 압축을 풀어요.</li>
+      <li>AI(Claude 등)에게 아래 문장을 그대로 보내요. AI가 설치 안내서를 읽고 한 단계씩 도와줘요.</li>
+      <li>안내에 따라 노션 · Supabase · 클라우드플레어를 연결하면 끝이에요. 모두 무료로 시작할 수 있어요.</li>
+    </ol>
+    <div class="row">
+      <a class="btn" href="/pair-archive-kit.zip" download>밀키트 내려받기 (zip)</a>
+      <a class="btn ghost" href="/SETUP-FOR-AI.md">설치 안내서 보기</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>AI에게 보낼 문장</h2>
+    <div class="prompt" id="prompt">내려받은 페어 아카이브 밀키트 폴더의 SETUP-FOR-AI.md를 읽고, 내가 설치하는 걸 한 단계씩 도와줘. (안내서 주소: <span id="guide-url">/SETUP-FOR-AI.md</span>)</div>
+    <div class="row">
+      <button class="btn ghost" type="button" id="copy">문장 복사하기</button>
+    </div>
+    <p class="note" style="margin-top:12px">컴퓨터에서 명령을 직접 실행할 수 있는 AI(예: Claude Code, Claude 데스크톱 앱)면 가장 편해요. 채팅만 되는 AI여도 명령을 하나씩 알려 줘요.</p>
+  </section>
+
+  <section class="card">
+    <h2>준비물</h2>
+    <table>
+      <tr><td>컴퓨터</td><td>Windows 또는 Mac. 설치할 때만 필요하고, 다 만들면 휴대폰에서도 볼 수 있어요.</td></tr>
+      <tr><td>Node.js</td><td>컴퓨터에 설치하는 프로그램이에요. 없으면 AI가 설치 방법을 알려 줘요.</td></tr>
+      <tr><td>노션</td><td>글과 페어를 쓰는 곳. 사이트는 노션을 읽기만 해요.</td></tr>
+      <tr><td>Supabase</td><td>꾸미기 · 방명록 · 사진을 보관해요. 무료 플랜.</td></tr>
+      <tr><td>클라우드플레어</td><td>사이트를 올려 두는 곳. 무료 플랜. 파일 보관함(R2)을 켤 때 카드 등록을 요구할 수 있지만, 무료 한도 안에서는 청구되지 않아요.</td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>꼭 지켜 주세요</h2>
+    <p class="warn">비밀번호, 노션 토큰, Supabase 열쇠 같은 <b>비밀값은 AI 채팅창에 붙여넣지 마세요.</b> 안내서가 알려 주는 파일에 직접 적으면 돼요.</p>
+    <p class="note" style="margin-top:12px">이 페이지는 링크를 받은 사람만 볼 수 있게 검색에 나오지 않도록 해 두었어요. 링크를 다른 곳에 올리지는 말아 주세요.</p>
+  </section>
+
+  <footer>페어 아카이브 밀키트 · 친구들끼리만 🌷</footer>
+</main>
+<script>
+  (function () {
+    var url = location.origin + "/SETUP-FOR-AI.md";
+    document.getElementById("guide-url").textContent = url;
+    var btn = document.getElementById("copy");
+    btn.addEventListener("click", function () {
+      var text = document.getElementById("prompt").textContent;
+      navigator.clipboard.writeText(text).then(function () {
+        btn.textContent = "복사했어요!";
+        setTimeout(function () { btn.textContent = "문장 복사하기"; }, 1600);
+      }, function () {
+        btn.textContent = "복사가 안 돼요 — 길게 눌러 직접 복사해 주세요";
+      });
+    });
+  })();
+</script>
+</body>
+</html>

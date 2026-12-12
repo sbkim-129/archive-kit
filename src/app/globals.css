@@ -1,0 +1,657 @@
+@import "tailwindcss";
+/*
+ * DaisyUI 기본 테마(light·dark)는 끈다. 켜 두면 기기가 다크 모드일 때 페이지 바탕(html)·스크롤 막대·
+ * 기본 입력칸이 DaisyUI의 어두운 색으로 바뀌어서, 우리 테마와 상관없이 어두운 색이 비친다.
+ * DaisyUI 부품은 도구 UI(편집 화면) 공통 부품 안에서만 전용 테마로 쓰고, 읽는 면은 --pa-* 변수만 쓴다.
+ */
+@plugin "daisyui" {
+  themes: false;
+}
+
+/*
+ * 도구 UI 전용 DaisyUI 테마(리팩토링 R5). docs/DESIGN.md의 색(아래 --tool-* 변수와 같은 값)으로 만들었고,
+ * 편집 화면·관리자 바깥 틀에만 data-theme="tool"로 붙인다. 공통 부품은 src/components/tool/.
+ * color-scheme은 정하지 않는다 — 정하면 편집 화면 안의 미리보기(읽는 면)까지 기본 입력칸·스크롤 막대 색이 바뀐다.
+ */
+@plugin "daisyui/theme" {
+  name: "tool";
+  default: false;
+  prefersdark: false;
+  --color-base-100: #010102; /* canvas — 입력칸 바탕 */
+  --color-base-200: #141516; /* surface-2 — 버튼 바탕 */
+  --color-base-300: #23252a; /* hairline — 테두리 */
+  --color-base-content: #f7f8f8; /* ink */
+  --color-primary: #5e6ad2;
+  --color-primary-content: #ffffff;
+  --color-secondary: #828fff;
+  --color-secondary-content: #010102;
+  --color-accent: #828fff;
+  --color-accent-content: #010102;
+  --color-neutral: #0f1011; /* surface-1 */
+  --color-neutral-content: #d0d6e0;
+  --color-info: #828fff;
+  --color-info-content: #010102;
+  --color-success: #27a644;
+  --color-success-content: #ffffff;
+  --color-warning: #fbbf24;
+  --color-warning-content: #010102;
+  --color-error: #f87171;
+  --color-error-content: #010102;
+  --radius-selector: 0.25rem;
+  --radius-field: 0.5rem; /* 버튼·입력칸 8px */
+  --radius-box: 0.75rem; /* 카드 12px */
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0; /* 그림자 없음 */
+  --noise: 0;
+}
+
+/*
+ * 도구 테마 다듬기: DaisyUI 기본 모양에서 DESIGN.md와 다른 곳만 고친다.
+ * DaisyUI 규칙은 utilities 층 안쪽 층에 있어서, 같은 utilities 층에 바로 두어야 이긴다.
+ * - 버튼: 테두리 hairline, muted 글자. 마우스를 올리면 보라(primary) 테두리 + 밝은 글자(바탕은 그대로)
+ *   (글자 굵기는 여기서 정하지 않고 부품(Button)이 class로 준다 — 여기서 정하면 font-medium 같은 class를 이긴다)
+ * - 고르는 버튼(btn-outline = Chip·Segmented): 안 고른 것은 흐린 글자, 고른 것(aria-pressed)은 보라 테두리 + surface-2 바탕
+ * - 입력칸: 테두리 hairline, 초점은 보라 1px
+ */
+@layer utilities {
+  [data-theme="tool"] .btn {
+    --btn-border: var(--color-base-300);
+    --btn-fg: var(--tool-ink-muted);
+  }
+  [data-theme="tool"] .btn:hover:not(:disabled) {
+    --btn-bg: var(--btn-color, var(--color-base-200));
+    --btn-border: var(--btn-color, var(--color-primary));
+    --btn-fg: var(--btn-content, var(--color-base-content));
+  }
+  [data-theme="tool"] .btn-outline {
+    --btn-bg: var(--color-base-100);
+    --btn-border: var(--color-base-300);
+    --btn-rest-fg: var(--tool-ink-subtle);
+  }
+  [data-theme="tool"] .btn-outline:hover:not(:disabled) {
+    --btn-bg: var(--color-base-100);
+  }
+  /* 점선 버튼(btn-dash, "더보기"·"추가" 자리): 바탕 없이 hairline 점선, 흐린 글자 */
+  [data-theme="tool"] .btn-dash {
+    --btn-bg: #0000;
+    --btn-rest-fg: var(--tool-ink-subtle);
+  }
+  [data-theme="tool"] .btn-dash:hover:not(:disabled) {
+    --btn-bg: #0000;
+    --btn-border: var(--color-base-300);
+  }
+  [data-theme="tool"] .btn[aria-pressed="true"] {
+    --btn-bg: var(--color-base-200);
+    --btn-border: var(--color-primary);
+    --btn-rest-fg: var(--color-base-content);
+    color: var(--color-base-content);
+  }
+  [data-theme="tool"] .btn-primary {
+    --btn-fg: var(--color-primary-content);
+    --btn-content: var(--color-primary-content);
+    --btn-border: var(--color-primary);
+  }
+  [data-theme="tool"] .btn-primary:hover:not(:disabled) {
+    --btn-bg: var(--tool-primary-hover);
+    --btn-border: var(--tool-primary-hover);
+  }
+  [data-theme="tool"] .btn-ghost {
+    --btn-bg: #0000;
+    --btn-border: #0000;
+    --btn-rest-fg: var(--tool-ink-subtle);
+  }
+  [data-theme="tool"] .btn-ghost:hover:not(:disabled) {
+    --btn-bg: #0000;
+    --btn-border: #0000;
+  }
+  /* 꺼진 버튼: DaisyUI 기본(회색 바탕) 대신 제 색 그대로 흐리게 — 꺼진 "저장"이 빈 테두리로 보이지 않게 */
+  [data-theme="tool"] .btn:is(:disabled, [disabled]) {
+    --btn-bg: var(--btn-color, var(--color-base-200));
+    --btn-border: var(--btn-color, var(--color-base-300));
+    background-color: var(--btn-bg);
+    border-color: var(--btn-border);
+    color: var(--btn-rest-fg, var(--btn-fg));
+    opacity: 0.45;
+  }
+  [data-theme="tool"] .btn-outline:is(:disabled, [disabled]) {
+    --btn-bg: var(--color-base-100);
+  }
+  [data-theme="tool"] :is(.btn-ghost, .btn-dash):is(:disabled, [disabled]) {
+    --btn-bg: #0000;
+  }
+  [data-theme="tool"] .btn-ghost:is(:disabled, [disabled]) {
+    --btn-border: #0000;
+  }
+  /* 알약 탭(PillTabs): 고른 탭은 surface-2 바탕 + 밝은 글자, 테두리 없음 */
+  [data-theme="tool"] .btn-ghost[aria-selected="true"],
+  [data-theme="tool"] .btn-ghost[aria-selected="true"]:hover {
+    --btn-bg: var(--color-base-200);
+    --btn-rest-fg: var(--color-base-content);
+  }
+  [data-theme="tool"] :is(.input, .select, .textarea) {
+    --input-color: var(--color-base-300);
+    color: var(--color-base-content);
+  }
+  [data-theme="tool"] :is(.input, .select, .textarea):is(:focus, :focus-within) {
+    --input-color: var(--color-primary);
+    outline-width: 1px;
+    outline-offset: 0;
+  }
+}
+
+/*
+ * 도구 UI(관리자, 편집기, 테마 편집)는 docs/DESIGN.md의 다크 시스템 고정.
+ * 읽는 면(홈, 페어, 글)은 테마 시스템(--pa-* 변수, lib/layout/theme-vars.ts)을 따른다.
+ */
+:root {
+  --tool-canvas: #010102;
+  --tool-surface-1: #0f1011;
+  --tool-surface-2: #141516;
+  --tool-hairline: #23252a;
+  --tool-ink: #f7f8f8;
+  --tool-ink-muted: #d0d6e0;
+  --tool-ink-subtle: #8a8f98;
+  --tool-ink-tertiary: #62666d;
+  --tool-primary: #5e6ad2;
+  --tool-primary-hover: #828fff;
+}
+
+/*
+ * 읽는 면의 "꾸미기 전 기본 상태" (DEV-SPEC 6장) + 노션 색 이름 매핑.
+ * 나중에 테마 시스템(5장)이 생기면 이 변수들을 테마별 값으로 덮어쓴다.
+ */
+:root {
+  --pa-bg: #ffffff;
+  --pa-paper: #ffffff;
+  --pa-line: #eae7e1;
+  --pa-ink: #1a1a18;
+  --pa-ink-muted: #7a7469;
+  --pa-ink-faint: #a8a29a;
+  --pa-accent: #6b5ba6;
+  --pa-accent-filled: #7a68b8;
+  --pa-accent-soft: #edeaf4;
+  --pa-accent-hover: #55468a;
+
+  /* 프리셋(6장)이 채우는 장식 변수. 미니멀 기본값은 장식 없음. */
+  --pa-radius: 2px;
+  --pa-shadow: none;
+  --pa-blur: none;
+  --pa-border-width: 1px;
+  --pa-texture-image: none;
+  --pa-texture-size: 26px 26px;
+  --pa-texture-tint: color-mix(in srgb, var(--pa-ink) 14%, var(--pa-bg));
+
+  --notion-gray: #9b9a97;
+  --notion-brown: #64473a;
+  --notion-orange: #d9730d;
+  --notion-yellow: #dfab01;
+  --notion-green: #0f7b6c;
+  --notion-blue: #0b6e99;
+  --notion-purple: #6940a5;
+  --notion-pink: #ad1a72;
+  --notion-red: #e03e3e;
+
+  /* 노션 배경색: 같은 색을 20%만 비치게 칠한다. 밑의 종이색이 비쳐서 밝은·어두운 테마 모두 자연스럽다. */
+  --notion-gray-bg: color-mix(in srgb, var(--notion-gray) 20%, transparent);
+  --notion-brown-bg: color-mix(in srgb, var(--notion-brown) 20%, transparent);
+  --notion-orange-bg: color-mix(in srgb, var(--notion-orange) 20%, transparent);
+  --notion-yellow-bg: color-mix(in srgb, var(--notion-yellow) 20%, transparent);
+  --notion-green-bg: color-mix(in srgb, var(--notion-green) 20%, transparent);
+  --notion-blue-bg: color-mix(in srgb, var(--notion-blue) 20%, transparent);
+  --notion-purple-bg: color-mix(in srgb, var(--notion-purple) 20%, transparent);
+  --notion-pink-bg: color-mix(in srgb, var(--notion-pink) 20%, transparent);
+  --notion-red-bg: color-mix(in srgb, var(--notion-red) 20%, transparent);
+}
+
+body {
+  background: var(--pa-bg);
+  color: var(--pa-ink);
+}
+
+/* 뮤직 플레이어 위젯의 LP판 스킨 — 재생 중일 때만 돈다. */
+@keyframes pa-lp-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.pa-lp-disc {
+  animation: pa-lp-spin 3.2s linear infinite;
+  animation-play-state: paused;
+}
+.pa-lp-disc.pa-lp-playing {
+  animation-play-state: running;
+}
+
+/* 뮤직 플레이어 위젯의 mp3 스킨 — 재생 중일 때 막대가 까딱거린다. */
+@keyframes pa-eq {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/*
+ * 읽는 면의 가벼운 움직임. CSS만 쓰고, 기기에서 "동작 줄이기"를 켠 사람에게는 없다.
+ * (흐렸다가 나타나는 등장 효과는 사용자 요청으로 뺐다 — 누름 피드백만 둔다.)
+ */
+@media (prefers-reduced-motion: no-preference) {
+  /* 누르는 순간 살짝 눌리는 느낌. */
+  .content-surface :is(button, [role="tab"], a.pa-press) {
+    transition:
+      scale 0.12s ease,
+      background-color 0.2s ease,
+      color 0.2s ease,
+      opacity 0.2s ease;
+  }
+  .content-surface :is(button, [role="tab"], a.pa-press):active {
+    scale: 0.97;
+  }
+}
+
+/* 페이지 배경(PageBackground)의 움직임. 길이는 설정(천천히/보통)에 따라 인라인으로 덮어쓴다. */
+@keyframes pa-bg-flow {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+.pa-bg-flow {
+  animation: pa-bg-flow 18s ease-in-out infinite alternate;
+}
+@keyframes pa-bg-drift {
+  from {
+    transform: scale(1.02) translate(0, 0);
+  }
+  to {
+    transform: scale(1.1) translate(-2%, -1.5%);
+  }
+}
+.pa-bg-drift {
+  animation: pa-bg-drift 40s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pa-bg-flow,
+  .pa-bg-drift {
+    animation: none;
+  }
+}
+
+/* 가로로 넘치는 목록(가로 연표 등) — 넘친다는 걸 알 수 있게 얇은 스크롤 막대를 보인다. */
+.pa-thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--pa-line) transparent;
+}
+.pa-thin-scroll::-webkit-scrollbar {
+  height: 6px;
+}
+.pa-thin-scroll::-webkit-scrollbar-thumb {
+  background: var(--pa-line);
+  border-radius: 3px;
+}
+
+/* 목록형 위젯 안쪽 스크롤 — 스크롤은 되지만 막대는 안 보이게. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* HTML 블록 높이 — 데스크톱/모바일 저장값을 따로 쓴다. (DEV-SPEC 4장) */
+.pa-html-block {
+  height: var(--pa-html-h-desktop);
+}
+@media (max-width: 640px) {
+  .pa-html-block {
+    height: var(--pa-html-h-mobile);
+  }
+}
+
+/*
+ * 페이지 전체 장식(테마 → 페이지 전체 장식). PageDecorLayer가 그리는 층과 .pa-page의 data-속성으로 켠다.
+ * 모두 클릭을 막지 않는다(pointer-events: none). 틀은 메뉴바(38px) 아래부터 두른다.
+ */
+.pa-frame {
+  position: fixed;
+  top: 38px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 999;
+  pointer-events: none;
+}
+.pa-frame[data-frame="border"] {
+  border: 10px solid var(--pa-paper);
+  box-shadow:
+    inset 0 0 0 1px var(--pa-line),
+    inset 0 0 22px rgba(0, 0, 0, 0.07);
+}
+.pa-frame[data-frame="double"] {
+  top: 44px;
+  right: 6px;
+  bottom: 6px;
+  left: 6px;
+  border: 5px double color-mix(in srgb, var(--pa-ink) 55%, transparent);
+  border-radius: 4px;
+}
+.pa-frame[data-frame="stitch"] {
+  top: 45px;
+  right: 7px;
+  bottom: 7px;
+  left: 7px;
+  border: 2px dashed color-mix(in srgb, var(--pa-accent) 70%, transparent);
+  border-radius: 14px;
+}
+.pa-frame[data-frame="rings"] {
+  right: auto;
+  width: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='44'%3E%3Ccircle cx='24' cy='22' r='4' fill='rgba(0,0,0,0.28)'/%3E%3Crect x='-10' y='16' width='36' height='12' rx='6' fill='none' stroke='%23858585' stroke-width='3.2'/%3E%3Crect x='-10' y='16' width='36' height='12' rx='6' fill='none' stroke='%23d9d9d9' stroke-width='1.2'/%3E%3C/svg%3E");
+  background-repeat: repeat-y;
+}
+/* 다이어리 링이 본문을 가리지 않게 왼쪽을 조금 더 비운다. */
+.pa-page[data-frame="rings"] .pa-main {
+  padding-left: max(52px, 1.5rem);
+}
+.pa-tape {
+  position: absolute;
+  width: 96px;
+  height: 26px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 6px, color-mix(in srgb, white 30%, transparent) 6px 8px),
+    color-mix(in srgb, var(--pa-accent) 38%, transparent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.pa-tape-tl {
+  top: 10px;
+  left: -18px;
+  rotate: -38deg;
+}
+.pa-tape-tr {
+  top: 10px;
+  right: -18px;
+  rotate: 38deg;
+}
+.pa-tape-bl {
+  bottom: 14px;
+  left: -18px;
+  rotate: 38deg;
+}
+.pa-tape-br {
+  bottom: 14px;
+  right: -18px;
+  rotate: -38deg;
+}
+
+/* 화면 전체를 살짝 덮는 질감. 진하기는 인라인 opacity. */
+.pa-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1002;
+  pointer-events: none;
+}
+.pa-overlay[data-overlay="paper"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.3 0 0 0 0 0.22 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+.pa-overlay[data-overlay="grain"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+.pa-overlay[data-overlay="vignette"] {
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.55) 100%);
+}
+.pa-overlay[data-overlay="scanline"] {
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px);
+}
+.pa-overlay[data-overlay="image"] {
+  background-position: center;
+  background-size: cover;
+}
+
+/* 메뉴바 모양. 기본(glass)은 SiteHeader 그대로. */
+.pa-page[data-nav="pill"] .pa-header {
+  top: 10px;
+  width: min(1040px, calc(100% - 20px));
+  margin: 10px auto 0;
+  border-style: solid;
+  border-width: max(1px, var(--pa-border-width, 1px));
+  border-radius: 999px;
+}
+.pa-page[data-nav="pill"] .pa-header-bg {
+  border-radius: inherit;
+}
+.pa-page[data-nav="solid"] .pa-header-bg {
+  background: var(--pa-paper) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.pa-page[data-nav="clear"] .pa-header {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.pa-page[data-nav="clear"] .pa-header-bg {
+  display: none;
+}
+
+/*
+ * 페이지 등장 효과. 끝난 뒤에는 아무 효과도 남기지 않게(backwards) 해서, 본문 안 고정(fixed) 요소가
+ * 움직임 때문에 엉뚱한 자리에 붙지 않게 한다.
+ */
+@keyframes pa-enter-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pa-enter-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes pa-enter-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes pa-enter-blur {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pa-page[data-enter="fade"] .pa-main {
+    animation: pa-enter-fade 0.6s ease-out backwards;
+  }
+  .pa-page[data-enter="rise"] .pa-main {
+    animation: pa-enter-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .pa-page[data-enter="zoom"] .pa-main {
+    animation: pa-enter-zoom 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .pa-page[data-enter="blur"] .pa-main {
+    animation: pa-enter-blur 0.8s ease-out backwards;
+  }
+}
+
+/* 첫 방문 인트로(PageIntro). 이미 본 방문이면 data-seen으로 바로 숨긴다. */
+.pa-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.pa-intro[data-seen] {
+  display: none;
+}
+.pa-intro-panel {
+  position: absolute;
+  inset: 0;
+  background: var(--pa-paper);
+  background-image: var(--pa-texture-image);
+  background-size: var(--pa-texture-size);
+  transition:
+    transform 0.8s cubic-bezier(0.7, 0, 0.3, 1),
+    opacity 0.7s ease;
+}
+.pa-intro-left {
+  right: 50%;
+  box-shadow: inset -1px 0 0 var(--pa-line);
+}
+.pa-intro-right {
+  left: 50%;
+}
+.pa-intro-text {
+  position: relative;
+  padding: 0 24px;
+  color: var(--pa-ink);
+  font-family: var(--font-heading);
+  font-size: clamp(22px, 4vw, 34px);
+  letter-spacing: 0.04em;
+  text-align: center;
+  animation: pa-enter-fade 0.8s ease-out backwards;
+  transition: opacity 0.4s ease;
+}
+.pa-intro[data-phase="leave"] .pa-intro-text {
+  opacity: 0;
+}
+.pa-intro[data-phase="leave"] {
+  pointer-events: none;
+}
+.pa-intro[data-kind="fade"][data-phase="leave"] .pa-intro-panel {
+  opacity: 0;
+}
+.pa-intro[data-kind="shutter"][data-phase="leave"] .pa-intro-panel {
+  transform: translateY(-100%);
+}
+.pa-intro[data-kind="curtain"][data-phase="leave"] .pa-intro-left {
+  transform: translateX(-100%);
+}
+.pa-intro[data-kind="curtain"][data-phase="leave"] .pa-intro-right {
+  transform: translateX(100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pa-intro-panel,
+  .pa-intro-text {
+    transition-duration: 0.2s;
+    animation: none;
+  }
+  .pa-intro[data-phase="leave"] .pa-intro-panel {
+    transform: none !important;
+    opacity: 0;
+  }
+}
+
+/* 펼친 다이어리(DiaryBook) 장 넘김 효과. "동작 줄이기"면 효과 없음. */
+@keyframes pa-diary-turn-next {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(-180deg);
+  }
+}
+@keyframes pa-diary-turn-prev {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(180deg);
+  }
+}
+@keyframes pa-diary-slide {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--pa-diary-dir, 1) * 48px));
+  }
+}
+@keyframes pa-diary-fade {
+  from {
+    opacity: 0;
+  }
+}
+.pa-diary-turn {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  z-index: 2000;
+  pointer-events: none;
+  background-color: var(--pa-paper);
+  background-image: linear-gradient(90deg, rgba(0, 0, 0, 0.1), transparent 30%, transparent 70%, rgba(0, 0, 0, 0.08));
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.18);
+}
+.pa-diary-turn[data-dir="1"] {
+  left: 50%;
+  transform-origin: left center;
+  animation: pa-diary-turn-next 0.7s cubic-bezier(0.45, 0.05, 0.3, 1) forwards;
+}
+.pa-diary-turn[data-dir="-1"] {
+  left: 0;
+  transform-origin: right center;
+  animation: pa-diary-turn-prev 0.7s cubic-bezier(0.45, 0.05, 0.3, 1) forwards;
+}
+.pa-diary-content[data-dir="-1"] {
+  --pa-diary-dir: -1;
+}
+.pa-diary-content[data-flip="turn"] {
+  animation: pa-diary-fade 0.45s ease-out 0.15s backwards;
+}
+.pa-diary-content[data-flip="slide"] {
+  animation: pa-diary-slide 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.pa-diary-content[data-flip="fade"] {
+  animation: pa-diary-fade 0.4s ease-out backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pa-diary-turn {
+    display: none;
+  }
+  .pa-diary-content[data-flip] {
+    animation: none;
+  }
+}
+
+/* 별자리 캔버스 별 무늬. 우주 배경이면 흰 별, 아니면 테마 글자색으로 옅게. 천천히 반짝인다. */
+.pa-constellation-stars {
+  --pa-star: rgba(255, 255, 255, 0.85);
+  background-image:
+    radial-gradient(1.4px 1.4px at 24px 36px, var(--pa-star), transparent),
+    radial-gradient(1px 1px at 132px 84px, var(--pa-star), transparent),
+    radial-gradient(1.6px 1.6px at 214px 168px, var(--pa-star), transparent),
+    radial-gradient(1px 1px at 302px 42px, var(--pa-star), transparent),
+    radial-gradient(1.2px 1.2px at 64px 212px, var(--pa-star), transparent),
+    radial-gradient(1px 1px at 260px 240px, var(--pa-star), transparent),
+    radial-gradient(1.8px 1.8px at 90px 120px, var(--pa-star), transparent),
+    radial-gradient(1px 1px at 180px 20px, var(--pa-star), transparent);
+  background-size: 340px 270px;
+  opacity: 0.9;
+}
+.pa-constellation-world:not([data-space]) .pa-constellation-stars {
+  --pa-star: color-mix(in srgb, var(--pa-ink) 35%, transparent);
+}
+@keyframes pa-twinkle {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pa-constellation-stars {
+    animation: pa-twinkle 5s ease-in-out infinite;
+  }
+}

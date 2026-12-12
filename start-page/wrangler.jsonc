@@ -1,0 +1,7 @@
+{
+  // 친구들이 들어오는 "시작하기" 페이지. 파일만 내주는 사이트라 코드가 없다.
+  // 주소가 https://<name>.<계정>.workers.dev 가 된다 — 링크를 아는 사람만 오도록 짐작하기 어려운 이름을 쓴다.
+  "name": "pair-archive-kit-start-CHANGE-ME",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./public", "not_found_handling": "404-page" }
+}
