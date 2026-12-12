@@ -5,3 +5,4 @@
 - [설치 안내서 (AI용)](/SETUP-FOR-AI.md): 설치를 돕는 AI가 처음부터 끝까지 따라갈 절차. 먼저 이것을 읽는다.
 - [꾸미기 안내서 (AI용)](https://raw.githubusercontent.com/sbkim-129/archive-kit/main/CUSTOMIZE-FOR-AI.md): 설치한 뒤 사이트를 꾸밀 때. 사이트 안 편집 기능 → 커스텀 CSS → 코드 순서로 안내한다.
 - [기능 추가 안내서 (AI용)](https://raw.githubusercontent.com/sbkim-129/archive-kit/main/ADD-FEATURE-FOR-AI.md): 설치한 뒤 새 위젯·페이지 모양 같은 기능을 만들 때.
+- [사용 가이드 (사람용)](/guide.html): 설치한 사이트의 기능 사용법(글 올리기·공개 범위·테마·편집 모드·페이지 모양·사이트 설정·알림). 사용자가 기능 쓰는 법을 물으면 참고한다.
