@@ -195,6 +195,8 @@ Supabase 무료 프로젝트는 7일 동안 안 쓰면 일시정지되는데, �
 - **비밀번호 바꾸기**: Worker → Settings → Variables and Secrets에서 해당 Secret을 고친다.
 - **설정값(노션 DB 등) 바꾸기**: 내 저장소의 `wrangler.jsonc`를 고치고 Commit → 자동으로 다시 배포된다.
 - **노션 속성 이름을 다르게 쓰고 싶다**: 내 저장소의 `src/config/notion.ts`에서 이름만 바꾼다.
+- **꾸미고 싶다**: `CUSTOMIZE-FOR-AI.md`(사이트 안 편집 기능 → 커스텀 CSS → 코드 순서로 안내).
+- **새 기능을 만들고 싶다**: `ADD-FEATURE-FOR-AI.md`.
 - **코드를 고치는 AI**는 `CLAUDE.md`와 `docs/ARCHITECTURE.md`를 먼저 읽는다.
 - **(개발자용) 내 컴퓨터에서 하기**: Node.js 20+에서 `npm install`, 비밀값을 `.dev.vars`(형식 `이름=값`)에 두고
   `npm run preview`(로컬 실행) / `npx wrangler login` 뒤 `npm run deploy`(직접 배포).

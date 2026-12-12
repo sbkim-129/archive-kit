@@ -121,9 +121,25 @@
     <h2>AI에게 보낼 문장</h2>
     <div class="prompt" id="prompt">페어 아카이브 밀키트 설치 안내서를 읽고, 내가 설치하는 걸 한 단계씩 도와줘. (안내서 주소: <span id="guide-url">/SETUP-FOR-AI.md</span>)</div>
     <div class="row">
-      <button class="btn ghost" type="button" id="copy">문장 복사하기</button>
+      <button class="btn ghost" type="button" data-copy="prompt">문장 복사하기</button>
     </div>
     <p class="note" style="margin-top:12px">AI가 링크를 못 열면, 안내서 페이지 내용을 통째로 복사해서 같이 보내 주세요.</p>
+  </section>
+
+  <section class="card">
+    <h2>다 만든 다음에: 꾸미기 · 기능 추가</h2>
+    <p>설치가 끝나면 AI에게 아래 안내서를 주고 원하는 걸 말하면 돼요. 색 · 글꼴 · 위젯 같은 꾸미기는 대부분 사이트 안 편집 화면에서 코드 없이 할 수 있어요.</p>
+    <div class="prompt" id="prompt-customize">꾸미기 안내서(https://raw.githubusercontent.com/sbkim-129/archive-kit/main/CUSTOMIZE-FOR-AI.md)를 읽고, 내 사이트 꾸미는 걸 도와줘. 하고 싶은 것: </div>
+    <div class="row">
+      <button class="btn ghost" type="button" data-copy="prompt-customize">꾸미기 문장 복사</button>
+      <a class="btn ghost" href="https://github.com/sbkim-129/archive-kit/blob/main/CUSTOMIZE-FOR-AI.md" target="_blank" rel="noopener">꾸미기 안내서 보기</a>
+    </div>
+    <div class="prompt" id="prompt-feature" style="margin-top:16px">기능 추가 안내서(https://raw.githubusercontent.com/sbkim-129/archive-kit/main/ADD-FEATURE-FOR-AI.md)를 읽고, 내 사이트에 새 기능 만드는 걸 도와줘. 만들고 싶은 것: </div>
+    <div class="row">
+      <button class="btn ghost" type="button" data-copy="prompt-feature">기능 추가 문장 복사</button>
+      <a class="btn ghost" href="https://github.com/sbkim-129/archive-kit/blob/main/ADD-FEATURE-FOR-AI.md" target="_blank" rel="noopener">기능 추가 안내서 보기</a>
+    </div>
+    <p class="note" style="margin-top:12px">복사한 문장 끝에 원하는 걸 적어서 보내세요. 예) "홈을 봄 느낌으로", "디데이 옆에 기념일 목록 위젯".</p>
   </section>
 
   <section class="card">
@@ -149,14 +165,17 @@
   (function () {
     var url = location.origin + "/SETUP-FOR-AI.md";
     document.getElementById("guide-url").textContent = url;
-    var btn = document.getElementById("copy");
-    btn.addEventListener("click", function () {
-      var text = document.getElementById("prompt").textContent;
-      navigator.clipboard.writeText(text).then(function () {
-        btn.textContent = "복사했어요!";
-        setTimeout(function () { btn.textContent = "문장 복사하기"; }, 1600);
-      }, function () {
-        btn.textContent = "복사가 안 돼요 — 길게 눌러 직접 복사해 주세요";
+    var buttons = document.querySelectorAll("[data-copy]");
+    Array.prototype.forEach.call(buttons, function (btn) {
+      var label = btn.textContent;
+      btn.addEventListener("click", function () {
+        var text = document.getElementById(btn.getAttribute("data-copy")).textContent;
+        navigator.clipboard.writeText(text).then(function () {
+          btn.textContent = "복사했어요!";
+          setTimeout(function () { btn.textContent = label; }, 1600);
+        }, function () {
+          btn.textContent = "복사가 안 돼요 — 길게 눌러 직접 복사해 주세요";
+        });
       });
     });
   })();
