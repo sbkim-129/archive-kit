@@ -17,7 +17,8 @@ function formatDateTime(iso: string | null | undefined): string {
 /**
  * 클라우드플레어 무료 플랜은 동기화 한 번에 바깥 호출을 50번까지만 할 수 있어서, 글이 많으면 서버가 일부만 하고
  * "남은 글 수"를 알려 준다(lib/sync/run-sync.ts). 0이 될 때까지 여기서 다시 부른다.
- * 남은 글 수가 몇 번 연속 줄지 않으면(사진이 아주 많은 글 하나가 한 번에 안 끝나는 등) 멈추고 알린다.
+ * 아주 긴 글은 몇 번에 걸쳐 블록을 읽고 사진을 옮겨서, 그동안은 남은 글 수가 그대로여도 앞으로 나아간다(stats.progressed).
+ * 남은 글 수도 그대로고 나아간 것도 없는 일이 몇 번 이어지면 멈추고 알린다.
  */
 const MAX_ROUNDS = 200;
 const MAX_STUCK_ROUNDS = 4;
@@ -60,13 +61,15 @@ export function SyncDashboard({ index }: { index: IndexDocument | null }) {
           return;
         }
         const remaining: number = body.stats?.remaining ?? 0;
+        const progressed: number = body.stats?.progressed ?? 0;
         if (remaining === 0) break;
-        stuck = remaining < lastRemaining ? 0 : stuck + 1;
+        stuck = remaining < lastRemaining || progressed > 0 ? 0 : stuck + 1;
         lastRemaining = remaining;
         if (stuck >= MAX_STUCK_ROUNDS) {
           setError(
-            `남은 글 ${remaining}개가 더 줄지 않아요. 사진이 아주 많은 글이 있으면 한 번에 다 못 옮길 수 있어요. 잠시 뒤 다시 눌러 보거나, 설치 안내서의 "동기화가 안 끝나요"를 확인해 주세요.`,
+            `남은 글 ${remaining}개가 더 줄지 않아요. 잠시 뒤 다시 눌러 보고, 그래도 같으면 설치 안내서의 "남은 글 N개가 더 줄지 않아요"를 확인해 주세요.`,
           );
+          startTransition(() => router.refresh());
           return;
         }
         setProgress(`나눠서 동기화하는 중 · ${round}번째 끝, 남은 글 ${remaining}개`);
@@ -133,6 +136,40 @@ export function SyncDashboard({ index }: { index: IndexDocument | null }) {
       {error && (
         <div className="rounded-lg border border-red-900 bg-red-950/40 px-4 py-3 text-sm text-red-300">
           {error}
+        </div>
+      )}
+
+      {(index?.lastRun?.failedPosts?.length ?? 0) > 0 && (
+        <div className="rounded-lg border border-red-900 bg-red-950/40 px-4 py-3 text-sm text-red-300">
+          <p className="font-medium">오류 때문에 못 가져온 글이 있어요. 예전 내용은 그대로 두고, 다음 동기화에서 다시 해 봐요.</p>
+          <ul className="mt-2 flex list-disc flex-col gap-1 pl-5">
+            {index?.lastRun?.failedPosts?.map((failed) => (
+              <li key={failed.id}>
+                {failed.title} — <span className="break-all opacity-80">{failed.error}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {(index?.lastRun?.warnings?.length ?? 0) > 0 && (
+        <div className="rounded-lg border border-amber-900 bg-amber-950/40 px-4 py-3 text-sm text-amber-300">
+          <p className="font-medium">
+            가져오긴 했지만 일부를 못 옮긴 곳이 있어요. 원본 사진 주소가 열리는지 확인하고, 노션에서 그 사진을 바꾸면 다음 동기화 때 다시 옮겨요.
+          </p>
+          <ul className="mt-2 flex list-disc flex-col gap-1 pl-5">
+            {index?.lastRun?.warnings?.map((warning, i) => (
+              <li key={i} className="break-all">
+                {warning}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {index?.lastRun?.backupError && (
+        <div className="rounded-lg border border-amber-900 bg-amber-950/40 px-4 py-3 text-sm text-amber-300">
+          {index.lastRun.backupError}
         </div>
       )}
 

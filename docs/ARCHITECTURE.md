@@ -15,7 +15,7 @@
    ▼
 lib/sync/run-sync.ts ──► 사진: Supabase site-files (lib/storage/assets.ts)
    │
-   ├──► R2(비공개): data/index.json(목차) · data/posts/<id>.json(본문) · data/notifications.json · data/backups/<날짜>.json
+   ├──► R2(비공개): data/index.json(목차) · data/posts/<id>.json(본문) · data/notifications.json · data/backups/{daily,monthly}/<날짜>.json
    └──► 캐시 비우기 + 방문자 페이지 새로 만들기 (lib/cache/pages.ts)
 
 관리자 편집 화면 ──저장──► /api/admin/layout 등 ──► Supabase decor 표 (lib/decor.ts) ──► 캐시 비우기 + 페이지 새로 만들기
@@ -24,7 +24,7 @@ lib/sync/run-sync.ts ──► 사진: Supabase site-files (lib/storage/assets.t
             ├─ 쿠키 없음 → /home/public, /pairs/<id>, /posts/<id>   (미리 만들어 CDN에서, revalidate 1시간)
             └─ 관리자·열람자 쿠키 → /live/...                     (요청마다 새로 만듦)
           두 길 모두 app/_views/{home,pair,post}.tsx 하나로 그린다(access 값만 다름)
-사진 ──► /api/file/<경로> → rewrites로 Supabase 공개 주소에 바로 연결(서버 함수 없음)
+사진 ──► /api/file/<경로> → rewrites로 Supabase 공개 주소에 연결(클라우드플레어에서는 Worker가 넘겨준다 — 사진마다 Worker 요청 1번)
 ```
 
 ## 2. 폴더 지도
@@ -33,7 +33,7 @@ lib/sync/run-sync.ts ──► 사진: Supabase site-files (lib/storage/assets.t
 |---|---|---|
 | `src/config/` | 바뀔 수 있는 값 모음 | `notion.ts`(노션 ID·속성 이름 매핑), `paths.ts`(저장 경로 규칙), `presets.ts`·`preset-styles.ts`(테마 프리셋), `fonts.ts` |
 | `src/lib/notion/` | 노션 읽기·변환 | `client.ts`, `queries.ts`(목록·블록 재귀 조회), `pairs.ts`·`posts.ts`(속성 → 사이트 모양), `visibility.ts`(공개 범위), `id.ts`(ID·주소 이름으로 찾기), `types.ts` |
-| `src/lib/sync/` | 동기화 | `run-sync.ts`(전체 순서 — 글은 3개씩 동시에), `sync-lock.ts`(한 번에 하나만: `withSyncLock`·`SyncBusyError`), `map-limit.ts`(몇 개씩 동시에 처리), `normalize-blocks.ts`(블록 정리), `merge-blocks.ts`(사라진 블록은 removed 표시), `copy-image.ts`·`rewrite-html.ts`·`asset-utils.ts`(사진 복사), `link-preview.ts`·`og-meta.ts`(북마크·친구 링크 미리보기), `sync-notifications.ts` |
+| `src/lib/sync/` | 동기화 | `run-sync.ts`(전체 순서 — 글은 3개씩 동시에), `sync-lock.ts`(한 번에 하나만: `withSyncLock`·`SyncBusyError`), `map-limit.ts`(몇 개씩 동시에 처리), `normalize-blocks.ts`(블록 정리), `block-checkpoint.ts`(긴 글 이어 읽기), `merge-blocks.ts`(사라진 블록은 removed 표시), `copy-image.ts`·`rewrite-html.ts`·`asset-utils.ts`(사진 복사), `link-preview.ts`·`og-meta.ts`(북마크·친구 링크 미리보기), `sync-notifications.ts` |
 | `src/lib/storage/` | 저장소 감싸기(교체 가능) | `data-store.ts`(R2 JSON 읽기·쓰기), `files.ts`·`assets.ts`(사진), `supabase.ts`(접속), `decor-store.ts`(decor 표), `guestbook-store.ts`(guestbook 표), `sync-lock-store.ts`(app_meta의 동기화 잠금 줄), `index-cache.ts`·`post-cache.ts`(캐시), `rate-limit.ts`, `supabase-backup.ts`, `retry.ts` |
 | `src/lib/decor.ts` | 꾸미기 데이터 읽기·쓰기 입구 | `readLayoutDocument`·`writeLayoutDocument`, 내 템플릿, 페어 주소 이름, 사이트 설정 |
 | `src/lib/site-index.ts` | 화면용 목차(목차 + 페어 주소 이름) | `readSiteIndex` |
@@ -77,8 +77,10 @@ lib/sync/run-sync.ts ──► 사진: Supabase site-files (lib/storage/assets.t
 | R2 `data/index.json` | 페어·글 요약(목차), 마지막 동기화 결과 | `lib/notion/types.ts` `IndexDocument` |
 | R2 `data/posts/<id>.json` | 글 본문 블록 | `PostDocument`, `StoredBlock` |
 | R2 `data/notifications.json` | 노션 알림 | `lib/notifications/types.ts` |
-| R2 `data/backups/<날짜>.json` | 매일 백업(노션 사본 + Supabase decor·guestbook) | `run-sync.ts` |
+| R2 `data/backups/daily/<날짜>.json`, `data/backups/monthly/<날짜>.json` | 매일 백업(노션 사본 + Supabase decor·guestbook). 그달 첫 백업은 monthly, 나머지는 daily(daily는 R2 수명 주기 규칙으로 30일 뒤 지우게 안내 — SETUP 4단계). 목차를 저장한 **뒤에** 만든다. 2026-12 전 백업은 `data/backups/<날짜>.json` | `run-sync.ts` `writeDailyBackup` |
+| R2 `data/backups/state.json` | 백업을 언제 시도·성공했는지(끊긴 백업이 동기화를 다시 막지 않게) | `run-sync.ts` `BackupState` |
 | R2 `data/asset-manifests/<id>.json` | 글마다 이미 옮긴 사진·북마크 미리보기(나눠서 동기화할 때 건너뛰기) | `lib/sync/asset-manifest.ts` |
+| R2 `data/block-checkpoints/<id>.json` | 긴 글의 블록을 어디까지 읽었는지(다음 동기화가 이어서 읽기). 다 읽으면 빈 것으로 덮는다 | `lib/sync/block-checkpoint.ts`, `BlockListProgress`(`lib/notion/queries.ts`) |
 | Supabase `decor` | `home`·`pair`·`post`(꾸미기), `siteSettings`, `layoutTemplate`, `pairSlugs`. (`viewPreset` 줄은 2026-11에 없앤 뷰 프리셋 기능의 사본 — 사이트는 읽지 않고, 지우지 않았으며 매일 백업에는 담긴다) | `lib/layout/types.ts` `LayoutDocument` 등, 입구는 `lib/decor.ts` |
 | Supabase `guestbook`, `rate_limit`, `app_meta` | 방명록 / 시도 횟수 / 내부 기록 | `supabase/schema.sql` |
 | Supabase `site-files` | 사진 (`assets/notion/<글>/...`, `assets/covers/...`, `assets/html/...`, `assets/library/...`) | `config/paths.ts` |
@@ -114,7 +116,7 @@ lib/sync/run-sync.ts ──► 사진: Supabase site-files (lib/storage/assets.t
 | `npm run typecheck` | 빌드 없이 타입만 빠르게 검사(`next typegen` 후 `tsc`) |
 | `npm test` | 순수 함수 테스트(vitest). 테스트는 함수 옆에 `<이름>.test.ts`, 공용 테스트 재료는 `src/test/fixtures.ts` |
 
-테스트가 있는 곳: 관리자 API의 관리자 확인 여부, 읽는 면이 도구 부품을 안 쓰는지, 저장소·사진 주소·호스팅 경계(`src/test/boundaries.test.ts`), 예약 실행 요청 확인, 방명록 입력 다듬기, 동기화 실행(새 글·고친 글·숨김·사라진 글·백업·잠금, 노션·저장소는 가짜로), 동기화 잠금, 몇 개씩 동시에 처리, 위젯 목록(모든 타입의 기본값·서버에서 읽을 수 있는지·기본 배치), 페이지 타입별 칸 목록·본문 폭, 테마 물려받기, 페이지 탭, 칸 넣기·자동 채우기, 칸 모양, 내 템플릿 검사, 꾸미기 문서 검사, 블록 병합(동기화), 공개 범위.
+테스트가 있는 곳: 관리자 API의 관리자 확인 여부, 읽는 면이 도구 부품을 안 쓰는지, 저장소·사진 주소·호스팅 경계(`src/test/boundaries.test.ts`), 예약 실행 요청 확인, 방명록 입력 다듬기, 동기화 실행(새 글·고친 글·숨김·사라진 글·백업·잠금·긴 글 이어 읽기·글 하나 실패·커버 실패·백업 실패, 노션·저장소는 가짜로), 블록 이어 읽기, 바깥 링크 사진 실패, 동기화 잠금, 몇 개씩 동시에 처리, 위젯 목록(모든 타입의 기본값·서버에서 읽을 수 있는지·기본 배치), 페이지 타입별 칸 목록·본문 폭, 테마 물려받기, 페이지 탭, 칸 넣기·자동 채우기, 칸 모양, 내 템플릿 검사, 꾸미기 문서 검사, 블록 병합(동기화), 공개 범위.
 리팩토링으로 함수를 옮기거나 합칠 때는 테스트가 먼저 있어야 한다.
 
 ## 6. 지켜야 할 경계
@@ -138,7 +140,8 @@ lib/sync/run-sync.ts ──► 사진: Supabase site-files (lib/storage/assets.t
 | 미리 만든 페이지·서버 캐시 저장(R2)과 "낡음" 표시(D1) | `open-next.config.ts` — 코드 쪽은 그대로 `lib/cache/`(Next.js `unstable_cache`·`revalidateTag`·`revalidatePath`) |
 | 동기화 결과 JSON·백업·사진 복사 목록 | `lib/storage/data-store.ts` (R2 `DATA_BUCKET`) |
 | 바깥 호출 세기·한도(무료 50번) | `lib/hosting/subrequests.ts`의 `countedFetch` — 노션·Supabase 연결과 사진 내려받기가 이걸로 부른다 |
-| 나눠서 동기화(남은 글 수 `stats.remaining`) | `lib/sync/run-sync.ts` + `lib/sync/asset-manifest.ts`(이미 옮긴 사진 건너뛰기) + 관리자 `admin/sync/SyncDashboard.tsx`(0이 될 때까지 다시 부르기) |
+| 나눠서 동기화(남은 글 수 `stats.remaining`, 나아간 글 수 `stats.progressed`) | `lib/sync/run-sync.ts` + `lib/sync/asset-manifest.ts`(이미 옮긴 사진 건너뛰기) + `lib/sync/block-checkpoint.ts`(읽던 블록부터 이어 읽기) + 관리자 `admin/sync/SyncDashboard.tsx`(0이 될 때까지, 나아가는 동안 다시 부르기) |
+| 글 하나의 실패를 나머지와 떼어 놓기 | `run-sync.ts`(`stats.failedPosts`·`stats.warnings`), `copy-image.ts`의 `SourceUnavailableError`(원본이 안 열림 — 바깥 링크 사진만 빼고 계속), 관리자 화면에 표시 |
 | 사이트 절대 주소(공유 미리보기 이미지) | `lib/hosting/site-url.ts` (`SITE_URL` 환경변수) |
 | 방문자 IP(횟수 제한) | `lib/storage/rate-limit.ts` (`cf-connecting-ip`) |
 | 사진 주소·로그인 사용자용 페이지 연결, 응답 머리글 | `next.config.ts`의 `rewrites`·`headers` (빌드 때 `SUPABASE_URL`을 환경변수 또는 `wrangler.jsonc` vars에서 읽는다 — `lib/hosting/wrangler-vars.ts`) |

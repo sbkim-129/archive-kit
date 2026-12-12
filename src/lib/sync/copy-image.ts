@@ -1,10 +1,22 @@
-import { countedFetch } from "@/lib/hosting/subrequests";
+import { countedFetch, SubrequestBudgetExhausted } from "@/lib/hosting/subrequests";
 import type { PageObjectResponse } from "@notionhq/client";
 import { saveAsset } from "@/lib/storage/assets";
 import { getCoverSourceUrl } from "@/lib/notion/posts";
 import { notionAssetPath, coverPath, friendLinkPreviewPath } from "@/config/paths";
 import { extFromContentType, guessExtFromUrl } from "./asset-utils";
 import { PREVIEW_IMAGE_HEADERS } from "./og-meta";
+
+/**
+ * 원본 파일을 받아오지 못했다(원본 주소가 죽었거나, 퍼가기를 막았거나, 그림이 아님).
+ * 우리 쪽(사진 저장소) 문제와 구분하려고 따로 둔다 — 원본 문제는 다시 해도 같으니 그 사진만 빼고 계속하고,
+ * 저장소 문제는 잠깐일 수 있으니 그 글을 다음 동기화에서 다시 한다(lib/sync/run-sync.ts).
+ */
+export class SourceUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SourceUnavailableError";
+  }
+}
 
 interface DownloadOptions {
   /** 노션 밖 사이트의 미리보기 이미지는 브라우저처럼 보이는 머리말을 붙여야 받아지는 곳이 있다. */
@@ -21,16 +33,23 @@ async function downloadAndStore(
   sourceUrl: string,
   options: DownloadOptions = {},
 ): Promise<{ blobPath: string; contentType: string }> {
-  const res = await countedFetch(sourceUrl, options.headers ? { headers: options.headers } : undefined);
-  if (!res.ok) {
-    throw new Error(`파일 다운로드 실패 (${res.status}): ${sourceUrl}`);
+  let res: Response;
+  let buffer: Buffer;
+  try {
+    res = await countedFetch(sourceUrl, options.headers ? { headers: options.headers } : undefined);
+    if (!res.ok) throw new SourceUnavailableError(`원본 파일이 열리지 않아요 (${res.status}): ${sourceUrl}`);
+    buffer = Buffer.from(await res.arrayBuffer());
+  } catch (error) {
+    if (error instanceof SubrequestBudgetExhausted || error instanceof SourceUnavailableError) throw error;
+    throw new SourceUnavailableError(
+      `원본 파일을 받지 못했어요 (${error instanceof Error ? error.message : "알 수 없는 오류"}): ${sourceUrl}`,
+    );
   }
   const contentType = res.headers.get("content-type") ?? "application/octet-stream";
   if (options.requireImage && (!/^image\//i.test(contentType) || /svg/i.test(contentType))) {
-    throw new Error(`그림 파일이 아니에요 (${contentType}): ${sourceUrl}`);
+    throw new SourceUnavailableError(`그림 파일이 아니에요 (${contentType}): ${sourceUrl}`);
   }
   const ext = guessExtFromUrl(sourceUrl) ?? extFromContentType(contentType);
-  const buffer = Buffer.from(await res.arrayBuffer());
   const result = await saveAsset(pathnameFor(ext), buffer, contentType);
   return { blobPath: result.pathname, contentType };
 }

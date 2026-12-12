@@ -1,6 +1,6 @@
 import type { NotionBlockNode } from "@/lib/notion/queries";
 import type { StoredBlock } from "@/lib/notion/types";
-import { copyNotionFile } from "./copy-image";
+import { copyNotionFile, SourceUnavailableError } from "./copy-image";
 import { rewriteHtmlAssets } from "./rewrite-html";
 import { fetchLinkPreview, type LinkPreview } from "./link-preview";
 import { reuseOrProduce, type AssetManifest } from "./asset-manifest";
@@ -25,6 +25,11 @@ interface NotionBookmarkPayload {
 
 export interface NormalizeCounters {
   imagesCopied: number;
+  /**
+   * 원본이 안 열려서 못 옮긴 바깥 링크 사진(사람이 읽는 문장). 그 사진만 빼고 글은 저장한다 — 예전엔 사진 하나 때문에
+   * 동기화 전체가 멈추고 다음 번에도 같은 곳에서 또 멈췄다.
+   */
+  failedImages?: string[];
   /** 이미 복사한 사진 목록(있으면 같은 사진을 다시 복사하지 않는다 — lib/sync/asset-manifest.ts). */
   assets?: AssetManifest;
 }
@@ -47,12 +52,21 @@ export async function normalizeBlocks(
       const image = raw as NotionImagePayload;
       const sourceUrl = image.external?.url ?? image.file?.url;
       if (sourceUrl) {
-        const { value, reused } = await reuseOrProduce(counters.assets, node.id, sourceUrl, () =>
-          copyNotionFile(postId, node.id, sourceUrl),
-        );
-        const { blobPath, contentType } = value;
-        if (!reused) counters.imagesCopied += 1;
-        content = { blobPath, contentType, caption: image.caption };
+        try {
+          const { value, reused } = await reuseOrProduce(counters.assets, node.id, sourceUrl, () =>
+            copyNotionFile(postId, node.id, sourceUrl),
+          );
+          const { blobPath, contentType } = value;
+          if (!reused) counters.imagesCopied += 1;
+          content = { blobPath, contentType, caption: image.caption };
+        } catch (error) {
+          // 바깥 링크 사진(image.external)의 원본이 안 열릴 때만 그 사진을 빼고 계속한다. 노션에 올린 사진(image.file)이나
+          // 사진 저장소 문제는 잠깐일 수 있으니 그대로 던져서, 이 글을 다음 동기화에서 다시 하게 한다.
+          if (!(error instanceof SourceUnavailableError) || image.type !== "external") throw error;
+          (counters.failedImages ??= []).push(error.message);
+          // 사진 저장소에는 없지만, 방문자 브라우저에서는 열릴 수도 있어서(퍼가기 막힌 사이트 등) 원본 주소를 남겨 둔다.
+          content = { blobPath: null, contentType: null, externalUrl: sourceUrl, caption: image.caption };
+        }
       }
     } else if (node.type === "code" && raw) {
       const code = raw as NotionCodePayload;

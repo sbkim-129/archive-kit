@@ -7,7 +7,8 @@ const VIEWER_COOKIE = "pa_viewer_session";
 
 /**
  * 사진 주소 `/api/file/<경로>`를 Supabase 공개 저장소(lib/storage/files.ts의 FILES_BUCKET)의 같은 경로로
- * 바로 이어준다 — 사진마다 서버 함수가 켜지지 않는다. 주소는 계속 우리 사이트 주소라서, 저장된 데이터
+ * 이어준다. 클라우드플레어에서는 이 연결도 Worker가 한다 — 사진을 열 때마다 Worker 요청 1번(무료 하루 10만 번)과
+ * Supabase 내려받기(무료 한 달 5GB)를 쓴다(페이지 그리기보다는 훨씬 가볍다). 주소는 계속 우리 사이트 주소라서, 저장된 데이터
  * (글 본문 HTML 블록 속 주소 등)를 고칠 필요가 없고 HTML 블록의 CSP(img-src 'self')도 그대로 통과한다.
  * SUPABASE_URL이 비어 있으면 이 규칙이 빠진다 — 그때는 사진이 안 보인다.
  */

@@ -3,7 +3,8 @@ import { withRetry } from "./retry";
 
 /**
  * 비공개 데이터 보관함(클라우드플레어 R2). 동기화 결과 JSON(목차 data/index.json, 글 본문 data/posts/*.json),
- * 매일 백업(data/backups/*.json), 동기화가 사진을 이어서 복사하려고 적어 두는 목록(data/asset-manifests/*.json)을 둔다.
+ * 매일 백업(data/backups/{daily,monthly}/*.json), 동기화가 사진을 이어서 복사하려고 적어 두는 목록(data/asset-manifests/*.json),
+ * 긴 글의 블록을 이어 읽으려고 적어 두는 목록(data/block-checkpoints/*.json)을 둔다.
  * 사진은 Supabase(lib/storage/assets.ts), 꾸미기·방명록은 Supabase 표.
  * R2는 wrangler.jsonc의 DATA_BUCKET 연결로 읽고 쓴다 — 바깥 주소로는 열리지 않는다(비공개 글 본문이 여기 있다).
  */

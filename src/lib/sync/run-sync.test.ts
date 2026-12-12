@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { IndexDocument, PostDocument, StoredBlock } from "@/lib/notion/types";
+import type { BlockListProgress } from "@/lib/notion/queries";
 
 /**
  * 동기화 실행(runSync)의 동작을 고정하는 테스트. 노션·저장소·캐시는 모두 가짜로 바꿔 넣는다.
@@ -18,6 +19,14 @@ const fake = vi.hoisted(() => ({
   lock: null as null | { token: string; startedAt: string },
   /** 글 본문을 읽을 때 바깥 호출을 몇 번 하는 것으로 칠지(나눠서 동기화 테스트용). */
   fetchPerPost: 0,
+  /** 블록 목록이 몇 쪽인 글인지(쪽마다 바깥 호출 1번, 이어 읽기 테스트용). 없으면 0쪽. */
+  pagesPerPost: {} as Record<string, number>,
+  /** 본문을 읽다가 오류가 나는 글. */
+  failingPosts: new Set<string>(),
+  /** 커버를 못 가져오는 글. */
+  failingCovers: new Set<string>(),
+  /** 이 경로로 시작하는 곳에 쓰면 실패한다(백업 실패 테스트용). */
+  failWritePrefix: null as string | null,
 }));
 
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn(), unstable_cache: (fn: unknown) => fn }));
@@ -30,6 +39,7 @@ vi.mock("@/lib/storage/data-store", () => ({
     return fake.blobs.has(path) ? structuredClone(fake.blobs.get(path)) : null;
   }),
   writeJson: vi.fn(async (path: string, value: unknown) => {
+    if (fake.failWritePrefix && path.startsWith(fake.failWritePrefix)) throw new Error("저장소 쓰기 실패");
     fake.writes.push(path);
     fake.blobs.set(path, structuredClone(value));
   }),
@@ -38,8 +48,18 @@ vi.mock("@/lib/notion/queries", () => ({
   listAllPairPages: vi.fn(async () => fake.pairPages),
   listAllPostPages: vi.fn(async () => fake.postPages),
   isPublished: (page: FakePage) => page.published,
-  listBlocksRecursive: vi.fn(async (id: string) => {
+  listBlocksRecursive: vi.fn(async (id: string, progress?: BlockListProgress) => {
     const { countedFetch } = await import("@/lib/hosting/subrequests");
+    if (fake.failingPosts.has(id)) throw new Error("노션 오류: 블록을 읽지 못함");
+    // 진짜 listBlocksRecursive처럼, 한 쪽 읽을 때마다 progress에 적고 다음엔 거기서부터 읽는다.
+    const entry = progress?.lists[id] ?? { blocks: [], next: "" };
+    if (progress) progress.lists[id] = entry;
+    while (entry.blocks.length < (fake.pagesPerPost[id] ?? 0)) {
+      await countedFetch("https://notion.test/blocks");
+      entry.blocks.push({ id: `${id}-page${entry.blocks.length}` } as never);
+      if (progress) progress.changed = true;
+    }
+    entry.next = null;
     for (let i = 0; i < fake.fetchPerPost; i++) await countedFetch("https://notion.test/blocks");
     fake.blockCalls.push(id);
     // 글마다 블록 하나 — 내용에 수정 시각을 넣어 "다시 읽었는지" 알 수 있게.
@@ -53,7 +73,12 @@ vi.mock("@/lib/notion/pairs", () => ({
 vi.mock("@/lib/notion/posts", () => ({
   getPostMeta: (page: FakePage) => ({ title: page.title, pairId: page.pairId ?? null }),
 }));
-vi.mock("./copy-image", () => ({ copyCoverIfChanged: vi.fn(async () => null) }));
+vi.mock("./copy-image", () => ({
+  copyCoverIfChanged: vi.fn(async (page: { id: string }) => {
+    if (fake.failingCovers.has(page.id)) throw new Error("원본 파일이 열리지 않아요 (404)");
+    return null;
+  }),
+}));
 vi.mock("./normalize-blocks", () => ({
   normalizeBlocks: vi.fn(async (_postId: string, nodes: { id: string; text: string }[]) =>
     nodes.map((n) => ({ id: n.id, type: "paragraph", content: { text: n.text }, children: [] }) as unknown as StoredBlock),
@@ -92,6 +117,10 @@ beforeEach(() => {
   fake.blockCalls = [];
   fake.lock = null;
   fake.fetchPerPost = 0;
+  fake.pagesPerPost = {};
+  fake.failingPosts = new Set();
+  fake.failingCovers = new Set();
+  fake.failWritePrefix = null;
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -106,11 +135,13 @@ describe("동기화(runSync)", () => {
     expect(Object.keys(index.posts)).toEqual(["a", "b", "c"]);
     expect(index.posts.a).toMatchObject({ hidden: false, hiddenReason: null, lastEditedTime: "t1" });
     expect(index.posts.b).toMatchObject({ hidden: true, hiddenReason: "작성 완료 해제" });
-    expect(index.lastBackupDate).toBe(TODAY);
+    // 목차를 먼저 저장하고 백업은 그 뒤에 한다 — 백업 성공은 백업 기록에 남는다.
+    expect(fake.blobs.get("data/backups/state.json")).toMatchObject({ attemptDate: TODAY, lastSuccessDate: TODAY });
     expect(fake.blockCalls.sort()).toEqual(["a", "c"]);
     expect((fake.blobs.get("data/posts/a.json") as PostDocument).blocks[0].id).toBe("a-b1");
 
-    const backup = fake.blobs.get(`data/backups/${TODAY}.json`) as { postDocs: Record<string, PostDocument | null> };
+    // 그달의 첫 백업은 달마다 남기는 곳에 둔다.
+    const backup = fake.blobs.get(`data/backups/monthly/${TODAY}.json`) as { postDocs: Record<string, PostDocument | null> };
     expect(Object.keys(backup.postDocs).sort()).toEqual(["a", "b", "c"]);
     expect(backup.postDocs.a?.id).toBe("a");
     expect(backup.postDocs.b).toBeNull();
@@ -127,7 +158,7 @@ describe("동기화(runSync)", () => {
 
     expect(stats).toMatchObject({ added: 0, updated: 1, hidden: 0 });
     expect(fake.blockCalls).toEqual(["c"]);
-    expect(fake.writes).not.toContain(`data/backups/${TODAY}.json`);
+    expect(fake.writes.filter((p) => p.startsWith("data/backups/") && p !== "data/backups/state.json")).toEqual([]);
     expect(fake.writes).not.toContain("data/posts/a.json");
     expect(storedIndex().posts.c.lastEditedTime).toBe("t2");
   });
@@ -184,9 +215,14 @@ describe("동기화(runSync)", () => {
   it("백업을 만들 때 이번에 새로 저장한 본문은 다시 읽지 않고, 안 바뀐 글만 저장소에서 읽는다", async () => {
     fake.postPages = [page("a", "t1"), page("b", "t1")];
     await runSync();
-    // 다음 날 동기화인 셈 치고 백업 날짜를 지운다.
+    // 다음 날 동기화인 셈 치고 백업 기록의 날짜를 옛날로 바꾼다(이번 달 백업은 이미 있음).
     const index = storedIndex();
     fake.blobs.set("data/index.json", { ...index, lastBackupDate: "2000-01-01" });
+    fake.blobs.set("data/backups/state.json", {
+      attemptDate: "2000-01-01",
+      lastSuccessDate: "2000-01-01",
+      lastMonthly: TODAY.slice(0, 7),
+    });
     fake.reads = [];
 
     fake.postPages = [page("a", "t2"), page("b", "t1")];
@@ -194,7 +230,7 @@ describe("동기화(runSync)", () => {
     // a: 바뀌어서 예전 본문을 한 번(합치기용) 읽고, 백업에서는 안 읽는다. b: 안 바뀌어서 백업 때 한 번 읽는다.
     expect(fake.reads.filter((p) => p === "data/posts/a.json")).toHaveLength(1);
     expect(fake.reads.filter((p) => p === "data/posts/b.json")).toHaveLength(1);
-    const backup = fake.blobs.get(`data/backups/${TODAY}.json`) as { postDocs: Record<string, PostDocument | null> };
+    const backup = fake.blobs.get(`data/backups/daily/${TODAY}.json`) as { postDocs: Record<string, PostDocument | null> };
     expect(backup.postDocs.a?.lastEditedTime).toBe("t2");
     expect(backup.postDocs.b?.lastEditedTime).toBe("t1");
   });
@@ -245,5 +281,103 @@ describe("동기화(runSync)", () => {
       expect(stale.length).toBe(stats.remaining);
       expect(stale.every((p) => !p.hidden)).toBe(true);
     });
+  });
+});
+
+describe("동기화가 한 군데 문제로 멈추지 않는다", () => {
+  it("글 하나가 오류 나도 나머지 글은 저장하고, 실패한 글은 적어 두고 예전 내용을 그대로 둔다", async () => {
+    fake.postPages = [page("a", "t1"), page("bad", "t1"), page("c", "t1")];
+    await runSync();
+    expect(Object.keys(storedIndex().posts)).toEqual(["a", "bad", "c"]);
+
+    fake.failingPosts = new Set(["bad"]);
+    fake.postPages = [page("a", "t2"), page("bad", "t2"), page("c", "t2")];
+    const stats = await runSync();
+
+    expect(stats.updated).toBe(2);
+    expect(stats.failedPosts).toEqual([
+      expect.objectContaining({ id: "bad", title: "bad 제목", error: expect.stringContaining("노션 오류") }),
+    ]);
+    const posts = storedIndex().posts;
+    expect(posts.bad.lastEditedTime).toBe("t1"); // 예전 그대로 — 다음 동기화가 다시 해 본다
+    expect(posts.c.lastEditedTime).toBe("t2");
+  });
+
+  it("커버를 못 가져와도 글은 저장하고 경고를 남긴다", async () => {
+    fake.failingCovers = new Set(["a"]);
+    fake.postPages = [page("a", "t1")];
+    const stats = await runSync();
+    expect(stats.added).toBe(1);
+    expect(stats.warnings?.[0]).toContain("커버");
+    expect(storedIndex().posts.a.hidden).toBe(false);
+  });
+
+  describe("바깥 호출 한도가 작을 때(무료 플랜)", () => {
+    beforeEach(() => {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response("ok")));
+      // 한도 13 → 안전 여유 2, 마무리 몫 8을 빼면 글에 쓸 수 있는 건 3번.
+      vi.stubEnv("SYNC_SUBREQUEST_LIMIT", "13");
+    });
+
+    it("블록이 아주 많은 글도 여러 번에 걸쳐 이어서 읽어 끝내고, 그 뒤의 글들도 들어온다", async () => {
+      fake.pagesPerPost = { small1: 1, big: 10, small2: 1 };
+      fake.postPages = [page("small1", "t1"), page("big", "t1"), page("small2", "t1")];
+
+      const rounds = [];
+      let stats = await runSync();
+      rounds.push(stats);
+      for (let i = 0; i < 20 && (stats.remaining ?? 0) > 0; i++) {
+        stats = await runSync();
+        rounds.push(stats);
+      }
+
+      expect(stats.remaining).toBe(0);
+      expect(Object.keys(storedIndex().posts)).toEqual(["small1", "big", "small2"]);
+      // 남은 글 수가 그대로인 회차에도 "나아감"으로 알려서 관리자 화면이 멈추지 않는다.
+      expect(rounds.some((r) => (r.remaining ?? 0) > 0 && (r.progressed ?? 0) > 0)).toBe(true);
+      // 다 읽은 뒤에는 이어 읽기 기록을 비운다.
+      expect(fake.blobs.get("data/block-checkpoints/big.json")).toEqual({ lastEditedTime: null, lists: {} });
+    });
+
+    it("이어 읽던 중에 노션에서 글을 고치면 처음부터 다시 읽는다", async () => {
+      fake.pagesPerPost = { big: 10 };
+      fake.postPages = [page("big", "t1")];
+      await runSync();
+      const saved = fake.blobs.get("data/block-checkpoints/big.json") as { lastEditedTime: string };
+      expect(saved.lastEditedTime).toBe("t1");
+
+      fake.postPages = [page("big", "t2")];
+      await runSync();
+      const restarted = fake.blobs.get("data/block-checkpoints/big.json") as { lastEditedTime: string; lists: Record<string, { blocks: unknown[] }> };
+      expect(restarted.lastEditedTime).toBe("t2");
+      expect(restarted.lists.big.blocks).toHaveLength(3);
+    });
+  });
+});
+
+describe("매일 백업", () => {
+  it("백업이 실패해도 목차는 저장되고, 오늘은 다시 시도하지 않고 관리자 화면에 알린다", async () => {
+    fake.failWritePrefix = "data/backups/monthly/";
+    fake.postPages = [page("a", "t1")];
+    const first = await runSync();
+    expect(first.added).toBe(1);
+    expect(first.backupError).toContain("백업");
+    expect(storedIndex().posts.a).toBeDefined();
+    expect(storedIndex().lastRun.backupError).toContain("백업");
+
+    fake.writes = [];
+    const second = await runSync();
+    expect(fake.writes.filter((p) => p.startsWith("data/backups/") && p !== "data/backups/state.json")).toEqual([]);
+    expect(second.backupError).toContain("백업");
+  });
+
+  it("백업 중에 요청이 통째로 끊겼으면(계산 시간 한도) 다음 동기화는 백업을 건너뛰고 목차를 저장한다", async () => {
+    // 오늘 시도만 적히고 성공은 안 적힌 상태 = 백업 도중 끊김.
+    fake.blobs.set("data/backups/state.json", { attemptDate: TODAY });
+    fake.postPages = [page("a", "t1")];
+    const stats = await runSync();
+    expect(stats.backupError).toContain("끊겼어요");
+    expect(storedIndex().posts.a).toBeDefined();
+    expect(fake.writes.filter((p) => p.startsWith("data/backups/"))).toEqual([]);
   });
 });

@@ -114,7 +114,8 @@ GitHub 저장소의 파일을 고치면 클라우드플레어가 알아서 다�
 
 1. 새 프로젝트 만들기. 지역(Region)은 **Northeast Asia (Seoul)** 추천. 데이터베이스 비밀번호는 사이트에서 쓰지 않는다(잘 보관만).
 2. 왼쪽 **SQL Editor** → 새 쿼리 → 내 저장소의 `supabase/schema.sql`(GitHub에서 열고 오른쪽 위 복사 버튼) 내용을 전부 붙여넣고 **Run**. "Success"가 나오면 된다.
-   (표 4개: decor·app_meta·guestbook·rate_limit. 사진 보관함 `site-files`는 사이트가 처음 사진을 올릴 때 알아서 만든다.)
+   (표 4개: decor·app_meta·guestbook·rate_limit와, 사이트 열쇠가 그 표를 쓸 수 있게 하는 권한(GRANT). 여러 번 실행해도 괜찮다.
+   사진 보관함 `site-files`는 사이트가 처음 사진을 올릴 때 알아서 만든다.)
 3. **Project Settings → Data API**(또는 API)에서 **Project URL**(`https://xxxx.supabase.co`)을 복사 → 5단계 `wrangler.jsonc`.
 4. **Project Settings → API Keys**에서 **secret 키**(`sb_secret_...`) 또는 예전 방식 **service_role 키**를 복사 → 6단계 Secret.
    이 열쇠는 모든 데이터를 읽고 쓸 수 있다. 절대 채팅·`wrangler.jsonc`에 넣지 않는다. (`anon`·`publishable` 키는 쓰지 않는다.)
@@ -124,6 +125,10 @@ GitHub 저장소의 파일을 고치면 클라우드플레어가 알아서 다�
 1. https://dash.cloudflare.com 가입·로그인.
 2. 왼쪽 메뉴 **R2 Object Storage** → 처음이면 사용 시작(결제 수단 등록을 요구할 수 있다 — 무료 한도(저장 10GB 등) 안이면
    청구되지 않는다고 사용자에게 알려 준다) → **Create bucket** → 이름 `pair-archive-data` → 만들기.
+   이어서 **오래된 백업 자동 정리**(권장): 만든 버킷 → **Settings → Object lifecycle rules → Add rule** →
+   이름 아무거나(예: `old-daily-backups`), 대상 접두어(prefix) `data/backups/daily/`, **30일 뒤 삭제(Delete objects after 30 days)** → 저장.
+   사이트는 매일 전체 글 백업을 하나씩 만드는데, 이 규칙이 없으면 계속 쌓여서 언젠가 무료 한도(10GB)를 넘는다.
+   매달 첫 백업은 `data/backups/monthly/`에 따로 남으니 지워지지 않는다. 접두어를 꼭 `data/backups/daily/`로 쓴다(다른 걸 쓰면 글 본문이 지워질 수 있다).
 3. 왼쪽 메뉴 **Storage & Databases → D1 SQL Database**(또는 Workers & Pages 아래 D1) → **Create** → 이름 `pair-archive-cache` → 만들기.
    만든 뒤 화면의 **Database ID**(긴 글자)를 복사해 둔다(비밀값 아님).
 
@@ -196,12 +201,16 @@ Worker 화면 **Settings → Variables and Secrets → Add**. 종류(Type)를 �
 | 배포 실패: 이름이 다르다는 오류(name mismatch) | 6단계 Project name과 `wrangler.jsonc`의 `"name"`이 똑같은지 |
 | 배포 실패: R2 bucket 관련 오류 | 4단계 2번 버킷 이름이 정확히 `pair-archive-data`인지, R2를 켰는지 |
 | 로그인 안 됨 / `SESSION_SECRET` 오류 | `SESSION_SECRET`이 32자 이상인지 |
-| "남은 글 N개가 더 줄지 않아요" | 사진·북마크가 아주 많은 글 하나가 무료 한도(요청당 바깥 호출 50번) 안에 안 끝나는 것. 몇 번 더 누르면 이어서 옮긴다. 계속 같으면 그 글을 나눠 쓰거나, 클라우드플레어 **Workers 유료 플랜**(월 $5)으로 바꾸고 `wrangler.jsonc`의 `SYNC_SUBREQUEST_LIMIT`를 `"1000"`으로 |
+| "남은 글 N개가 더 줄지 않아요" | 아주 긴 글(블록 수천 개)이나 사진·북마크가 아주 많은 글은 무료 한도(요청당 바깥 호출 50번) 때문에 여러 번에 나눠 읽는다. 관리자 화면은 조금이라도 나아가는 동안 알아서 계속 돌리고, 멈췄다고 나오면 잠시 뒤 다시 누르면 이어서 한다(처음부터 다시 하지 않는다). 자동 동기화(6시간마다)도 이어서 한다. 너무 오래 걸리면 클라우드플레어 **Workers 유료 플랜**(월 $5)으로 바꾸고 `wrangler.jsonc`의 `SYNC_SUBREQUEST_LIMIT`를 `"1000"`으로 |
+| 관리자 화면에 "오류 때문에 못 가져온 글이 있어요" | 그 글만 빼고 나머지는 동기화됐다. 그 글은 예전 내용을 그대로 두고 다음 동기화에서 다시 해 본다. 같은 오류가 계속되면 오류 문구를 보고 원인을 찾는다(예: `object_not_found`면 그 글 안의 동기화 블록·링크된 DB가 통합에 연결 안 된 것) |
+| 관리자 화면에 "일부를 못 옮긴 곳이 있어요" | 노션 글에 **링크로 넣은 바깥 사진**(트위터·핀터레스트 등)의 원본이 지워졌거나 퍼가기를 막은 것. 사이트는 원본 주소로 보여 주려고 해 보지만 안 보일 수 있다. 노션에서 그 사진을 직접 올리는(업로드) 방식으로 바꾸면 다음 동기화 때 옮겨진다 |
+| 관리자 화면에 백업 관련 경고 | 매일 백업을 못 만든 것(글 동기화는 정상). 글이 아주 많으면 무료 플랜의 계산 시간 한도에 걸릴 수 있다. 다음 날 다시 해 본다. 계속 나오면 Workers 유료 플랜 |
+| 동기화·꾸미기 저장 오류에 `permission denied for table` | Supabase 표 권한이 없는 것(2026년 6월 이후 만든 프로젝트). 3단계 2번처럼 `supabase/schema.sql`을 SQL Editor에서 **다시 한 번 실행**한다(데이터는 지워지지 않는다) |
 | 페이지가 가끔 `Error 1102` | 무료 플랜의 계산 시간 한도(요청당 10ms)를 넘은 것. 새로고침하면 대개 된다. 자주 나면 Workers 유료 플랜 |
 | 노션을 고쳤는데 사이트가 그대로 | 다음 자동 동기화(6시간마다)를 기다리거나 `/admin`에서 지금 동기화 |
 | 오류 내용을 더 보고 싶다 | Worker 화면 **Logs**(관찰) 탭에서 서버 기록을 본다 |
 
-Supabase 무료 프로젝트는 7일 동안 안 쓰면 일시정지되는데, 이 사이트는 매일 백업 때 Supabase를 읽어서 보통은 멈추지 않는다.
+Supabase 무료 프로젝트는 7일 동안 안 쓰면 일시정지되는데, 이 사이트는 동기화할 때마다(6시간마다) Supabase를 써서 보통은 멈추지 않는다.
 
 ## 10. 나중에 바꿀 때
 
