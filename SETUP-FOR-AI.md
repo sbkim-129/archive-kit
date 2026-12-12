@@ -28,8 +28,8 @@ GitHub 저장소의 파일을 고치면 클라우드플레어가 알아서 다�
 
 ## 1. GitHub: 내 저장소 만들기
 
-1. GitHub 계정이 없으면 만든다. 밀키트를 준 사람에게 **GitHub 아이디**를 알려 주고 초대를 받는다(메일 또는 GitHub 알림에서 수락).
-2. 초대받은 밀키트 저장소(`archive-kit`)를 열고 초록 버튼 **Use this template → Create a new repository**.
+1. GitHub 계정이 없으면 만들고 로그인한다.
+2. 밀키트 저장소 https://github.com/sbkim-129/archive-kit 를 열고 초록 버튼 **Use this template → Create a new repository**.
 3. 저장소 이름은 아무거나(예: `my-archive`), **Private(비공개)** 를 고르고 만든다.
    이제부터 고치는 건 전부 **내 저장소**다(밀키트 원본 저장소가 아니라).
 

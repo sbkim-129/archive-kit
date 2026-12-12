@@ -33,7 +33,7 @@ REFACTOR-PLAN 4장의 6단계 중 1단계(기획 메모)다. 정해진 것과 �
 
 ## 진행 (2026-12-12)
 
-비공개 저장소 `sbkim-129/archive-kit`에 올렸다(처음 이름은 pair-archive-kit).
+저장소 `sbkim-129/archive-kit`에 올렸다(처음 이름은 pair-archive-kit). 처음엔 비공개 + 친구 초대였다가, 2026-12-12에 공개로 바꿨다(DECISIONS.md).
 
 - **2026-12-12 바뀜: zip 대신 GitHub 템플릿 → 클라우드플레어 Workers Builds.** 친구를 저장소에 초대 → Use this template으로 자기 비공개 저장소 → 클라우드플레어가 그 저장소를 빌드·배포. 설치가 브라우저만으로 끝난다(Node.js·터미널 필요 없음). 비밀 아닌 설정값은 `wrangler.jsonc`의 vars 한 곳, 비밀값은 대시보드 Secret. 공개 저장소 + 배포 버튼은 코드가 공개돼서 고르지 않았다.
 
